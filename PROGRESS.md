@@ -1,8 +1,10 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-18 (KST) · Phase 2 / 10 · v0.2.1
+마지막 업데이트 2026-12-18 (KST) · Phase 2 / 10 · v0.2.2
 
 ## 완료 및 진행 중
+
+- Phase 2 마무리로 Windows 경로 기반 자동 선택, 알려진 필터 제외, 사용자별 선택 복원, 두 자리 속도 표시와 최근 측정 경고를 구현했다. 사용자 PC에서 Xbox 다운로드 중 WFP 필터로 전환됐던 현상은 실제 장치에서 재확인이 필요하다.
 
 - [v0.2.1 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.2.1) 단일 EXE 게시 및 SHA-256 대조 완료. 사용자 PC에서 어댑터를 직접 선택하고 작업 관리자와 비교할 예정이다.
 
@@ -18,7 +20,7 @@
 | 환경 및 항목 | 상태 | 결과 |
 | --- | --- | --- |
 | Debian 13 x64, SDK 10.0.405 | PASS | NuGet 복원, 전체 Debug 및 Release 빌드, 각각 경고 0 오류 0 |
-| 클라우드 Release 테스트 | PASS | Core 15건, Network 17건, 실패 0, 건너뜀 0, TRX 2개 프로젝트 확인 |
+| 클라우드 Release 테스트 | PASS | Core 15건, Network 26건, 실패 0, 건너뜀 0, TRX 2개 프로젝트 확인 |
 | [v0.2.1 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50141850529) | PASS | 빌드, 테스트, TRX 저장 |
 | [v0.2.1 실행 시험](https://github.com/u987412365/SpeedGate/actions/runs/50141851019) | PASS | 버전, 단일 EXE 실행, 어댑터 메뉴, 실제 통신 PID, 종료 및 ETW 정리 |
 | [Phase 2 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50138561930) | PASS | 복원, 빌드, 테스트 및 TRX 저장 |

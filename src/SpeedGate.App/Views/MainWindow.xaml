@@ -42,7 +42,7 @@
         <DockPanel Grid.Row="1" Margin="0,16,0,16">
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
                 <TextBlock Text="측정 어댑터" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                <ComboBox ItemsSource="{Binding AdapterNames}" SelectedItem="{Binding SelectedAdapter, Mode=TwoWay}"
+                <ComboBox ItemsSource="{Binding AdapterOptions}" DisplayMemberPath="Label" SelectedItem="{Binding SelectedAdapter, Mode=TwoWay}"
                           AutomationProperties.Name="측정 어댑터" Width="220" Padding="6,4" Foreground="#111722"/>
                 <TextBlock Text="{Binding CurrentAdapter}" VerticalAlignment="Center" Margin="14,0,0,0"
                            MaxWidth="400" TextTrimming="CharacterEllipsis" Foreground="#A8B9D0"/>
@@ -64,7 +64,18 @@
         </DockPanel>
         <StackPanel Grid.Row="2" Margin="0,0,0,14">
             <TextBlock Text="프로세스별 실시간 트래픽 · 전체 어댑터" FontWeight="SemiBold" FontSize="19"/>
-            <TextBlock Text="{Binding Message}" Foreground="#C5D4EC" Margin="0,6,0,0" FontSize="14" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Message}" Margin="0,6,0,0" FontSize="14" TextWrapping="Wrap">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="#C5D4EC"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasWarning}" Value="True">
+                                <Setter Property="Foreground" Value="#FFD28A"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </StackPanel>
         <DataGrid Grid.Row="3" ItemsSource="{Binding Rows}" IsReadOnly="True" AutoGenerateColumns="False"
                   CanUserSortColumns="False" HeadersVisibility="Column" CanUserReorderColumns="False"
@@ -74,8 +85,8 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="프로세스" Width="2*" Binding="{Binding Name}"/>
                 <DataGridTextColumn Header="PID" Width="110" Binding="{Binding Pid}"/>
-                <DataGridTextColumn Header="다운로드 (Mbps)" Width="*" Binding="{Binding DownloadMbps, StringFormat=N4}"/>
-                <DataGridTextColumn Header="업로드 (Mbps)" Width="*" Binding="{Binding UploadMbps, StringFormat=N4}"/>
+                <DataGridTextColumn Header="다운로드 (Mbps)" Width="*" Binding="{Binding DownloadMbps, StringFormat=N2}"/>
+                <DataGridTextColumn Header="업로드 (Mbps)" Width="*" Binding="{Binding UploadMbps, StringFormat=N2}"/>
             </DataGrid.Columns>
         </DataGrid>
         <TextBlock Grid.Row="4" Foreground="#A8B9D0" Margin="0,14,0,0" TextWrapping="Wrap"

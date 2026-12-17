@@ -3,6 +3,8 @@ using SpeedGate.Contracts;
 
 namespace SpeedGate.App.ViewModels;
 
+public sealed record AdapterOption(string? Id, string Label);
+
 public sealed partial class MainViewModel : ObservableObject
 {
     public string VersionLabel => $"v{typeof(MainViewModel).Assembly.GetName().Version!.ToString(3)}  ·  Phase 2";
@@ -22,46 +24,82 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private IReadOnlyList<ProcessRate> _rows = [];
 
-    private const string Automatic = "자동 (송수신량 최대)";
+    private static readonly AdapterOption Automatic = new(null, "자동 (인터넷 연결 우선)");
     private IReadOnlyList<AdapterRate> _rates = [];
+    private string? _preferredId = AdapterPreference.Load();
+    private bool _refreshing;
+    private bool _saveFailed;
 
     [ObservableProperty]
-    private string[] _adapterNames = [Automatic];
+    private AdapterOption[] _adapterOptions = [Automatic];
 
     [ObservableProperty]
-    private string? _selectedAdapter = Automatic;
+    private AdapterOption? _selectedAdapter = Automatic;
 
     [ObservableProperty]
     private string _currentAdapter = "";
 
-    partial void OnSelectedAdapterChanged(string? value) => UpdateAdapter();
+    [ObservableProperty]
+    private bool _hasWarning;
+
+    partial void OnSelectedAdapterChanged(AdapterOption? value)
+    {
+        if (_refreshing || value is null)
+        {
+            return;
+        }
+
+        _preferredId = value.Id;
+        _saveFailed = !AdapterPreference.Save(_preferredId);
+        UpdateAdapter();
+    }
 
     private void UpdateAdapter()
     {
-        var adapter = SelectedAdapter == Automatic
-            ? _rates.FirstOrDefault()
-            : _rates.FirstOrDefault(a => a.Name == SelectedAdapter);
+        var chosen = _rates.FirstOrDefault(a => a.Id == _preferredId);
+        var adapter = chosen ?? _rates.FirstOrDefault();
         Download = FormatRate(adapter?.DownloadMbps);
         Upload = FormatRate(adapter?.UploadMbps);
-        CurrentAdapter = adapter?.Name ?? "측정 대기";
+        CurrentAdapter = adapter is null ? "연결된 어댑터 없음"
+            : _preferredId != null && chosen is null ? $"임시 자동 선택 · {adapter.Name}"
+            : adapter.Name;
+        if (_saveFailed)
+        {
+            CurrentAdapter += " · 설정 저장 실패";
+        }
     }
 
     public void Update(TrafficSnapshot snapshot)
     {
         _rates = snapshot.Adapters;
-        string[] names = [Automatic, .. _rates.Select(a => a.Name).Order(StringComparer.Ordinal)];
-        if (!AdapterNames.SequenceEqual(names))
+        var options = _rates.OrderBy(a => a.Name, StringComparer.Ordinal)
+            .Select(a => new AdapterOption(a.Id, a.Name)).Prepend(Automatic).ToList();
+        if (_preferredId != null && !options.Any(a => a.Id == _preferredId))
         {
-            var previous = SelectedAdapter;
-            AdapterNames = names;
-            SelectedAdapter = previous != null && names.Contains(previous) ? previous : Automatic;
+            options.Add(new AdapterOption(_preferredId, "저장한 어댑터 (연결 끊김)"));
+        }
+
+        if (!AdapterOptions.SequenceEqual(options))
+        {
+            // ItemsSource 교체 중 발생하는 선택 해제는 사용자 입력으로 저장하지 않는다.
+            _refreshing = true;
+            try
+            {
+                AdapterOptions = options.ToArray();
+                SelectedAdapter = AdapterOptions.First(a => a.Id == _preferredId);
+            }
+            finally
+            {
+                _refreshing = false;
+            }
         }
         UpdateAdapter();
         Rows = snapshot.Processes;
         Status = $"{snapshot.SampleTime:HH:mm:ss} 기준  ·  활성 PID {Rows.Count}개";
+        HasWarning = snapshot.Warning != null;
         Message = snapshot.Warning ?? (Rows.Count == 0
-            ? "수신된 이벤트가 없습니다. 다운로드를 시작해 보세요."
-            : "TCP · UDP 송수신 합계 순    /    공유 프로세스의 실제 사용 앱은 구분할 수 없습니다.");
+            ? "측정 중 · 이 구간에 송수신한 프로세스가 없습니다."
+            : "측정 중 · TCP 및 UDP 송수신량이 큰 순서로 표시합니다.");
     }
 
     private static string FormatRate(decimal? rate) => rate switch

@@ -12,6 +12,7 @@ internal sealed class SampleTimeline(long start)
     private long _start = start;
     private TrafficMeter _current = new();
     private long _late;
+    private long _lastLost;
 
     public void Record(int id, ReadOnlySpan<byte> header, DateTime time, long qpc)
     {
@@ -55,6 +56,7 @@ internal sealed class SampleTimeline(long start)
             }
             ready = _closed.Dequeue();
             late = _late;
+            _late = 0;
         }
 
         var (rows, overflow) = ready.Meter.Drain(resolve);
@@ -66,9 +68,23 @@ internal sealed class SampleTimeline(long start)
         {
             warning ??= "ETW 손실 횟수를 확인할 수 없습니다.";
         }
-        else if (late > 0 || lost > 0)
+        else
         {
-            warning ??= $"측정 시작 후 누적 · 구간 마감 후 도착 {late:N0}건 · ETW 손실 {lost:N0}건";
+            long newlyLost = Math.Max(0, lost - _lastLost);
+            _lastLost = lost;
+            if (late > 0 || newlyLost > 0)
+            {
+                var reasons = new List<string>();
+                if (late > 0)
+                {
+                    reasons.Add($"마감 후 도착 {late:N0}건");
+                }
+                if (newlyLost > 0)
+                {
+                    reasons.Add($"ETW 손실 {newlyLost:N0}건");
+                }
+                warning ??= $"최근 측정 누락 · {string.Join(" · ", reasons)}";
+            }
         }
         return new Sample(ready.Time, Stopwatch.GetElapsedTime(ready.Start, ready.End),
             ready.Adapters, rows, warning);

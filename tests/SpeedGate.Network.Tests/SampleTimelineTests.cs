@@ -17,7 +17,7 @@ public class SampleTimelineTests
     }
 
     private static Sample? Tick(SampleTimeline timeline, int second, long bytes = 0, long lost = 0)
-        => timeline.Advance([new AdapterDelta("LAN", new Bytes(bytes, 0))], null, lost, (_, _) => "test", second * Second);
+        => timeline.Advance([new AdapterDelta("id", "LAN", new Bytes(bytes, 0))], null, lost, (_, _) => "test", second * Second);
 
     [Fact]
     public void BatchedOutOfOrderEventsUseOriginalIntervals()
@@ -38,7 +38,9 @@ public class SampleTimelineTests
             Assert.Equal(Assert.Single(result.Adapters).Traffic, measured);
             Assert.Null(result.Warning);
         }
-        Assert.Empty(Tick(timeline, 5)!.Processes);
+        var next = Tick(timeline, 5)!;
+        Assert.Empty(next.Processes);
+        Assert.Null(next.Warning);
     }
 
     [Fact]
@@ -53,7 +55,9 @@ public class SampleTimelineTests
         Assert.Contains("마감 후 도착 1건", sample.Warning);
         Assert.Contains("ETW 손실 3건", sample.Warning);
         Assert.Empty(sample.Processes);
-        Assert.Empty(Tick(timeline, 5)!.Processes);
+        var next = Tick(timeline, 5, lost: 3)!;
+        Assert.Empty(next.Processes);
+        Assert.Null(next.Warning);
         Assert.Empty(Tick(timeline, 6)!.Processes);
     }
 
