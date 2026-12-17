@@ -1,13 +1,13 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-18 (KST) · Phase 3 / 10 · v0.3.1 개발 중
+마지막 업데이트 2026-12-18 (KST) · Phase 3 / 10 · v0.3.1 게시 완료
 
 ## 완료 및 진행 중
 
 - Windows 다중 필터 시험에서 WinDivert 서비스 시작 오류가 발생해 필터 핸들을 순서대로 열도록 변경했다.
 
-- v0.3.0 사용자 시험에서 대상 TCP가 32개를 넘어 제한이 중지됐다. 실제 연결 수는 알 수 없다. v0.3.1에서 필터를 최대 8개로 나누고 전체 50 Mbps 일정을 공유하도록 수정했다. 테스트용 EXE를 생성했으며 공개 배포 전이다.
-- 다음 검증은 Windows에서 필터 두 개의 합산 및 해제 시험을 실행한 뒤 실제 Xbox 다운로드 중 TCP 33개 이상에서 제한 경유 속도와 복구를 확인하는 것이다.
+- v0.3.0 사용자 시험에서 대상 TCP가 32개를 넘어 제한이 중지됐다. 실제 연결 수는 알 수 없다. v0.3.1에서 필터를 최대 8개로 나누고 전체 50 Mbps 일정을 공유하도록 수정했다. [v0.3.1](https://github.com/u987412365/SpeedGate/releases/tag/v0.3.1)에 커밋 `d1e3a5b`의 미서명 단일 EXE를 게시했다. 러너와 GitHub 자산의 SHA-256은 `68ae4e15ca03233b3421cb3f0e93636ec49291c82c5fe31f19066a83aca293d2`로 일치한다.
+- 다음 검증은 실제 Xbox 다운로드 중 TCP 33개 이상에서 제한 경유 속도와 복구를 확인하는 것이다.
 
 - [v0.3.0 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.3.0)에 검증한 커밋 `536c276`의 Windows x64 단일 EXE를 게시했다. 러너와 GitHub 자산의 SHA-256은 `263a723a4af323d9bba7ecf5884dcf80cbacba0c3e21a92451446b9862b26b5d`로 일치한다. 앱은 미서명이다. 배포 후 수동 검증 워크플로에서 업로드 단계와 쓰기 권한을 제거했다.
 
@@ -31,7 +31,8 @@
 | 환경 및 항목 | 상태 | 결과 |
 | --- | --- | --- |
 | v0.3.1 Linux SDK 10.0.405 | PASS | Release 빌드 경고·오류 0, Core 19건과 Network 36건 통과, win-x64 단일 EXE 생성 |
-| v0.3.1 Windows | NOT TESTED | 드라이버 통합 1건 건너뜀. EXE 실행 및 Xbox 실측 미검증 |
+| [v0.3.1 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50166689340) 및 [실행 검증](https://github.com/u987412365/SpeedGate/actions/runs/50166690021) | PASS | 일반 55건, 드라이버 통합 1건. 필터 2개 루프백 합산 50.21 Mbps, 해제, EXE 버전·실행, PID, ETW 정리와 어댑터 복원 확인 |
+| v0.3.1 실제 Xbox | NOT TESTED | TCP 33개 이상에서의 속도 및 복구 확인 필요 |
 | v0.3.0 Debian 13 x64, SDK 10.0.405 | PASS | NuGet 복원, 전체 Debug 및 Release 빌드, 각각 경고 0 오류 0 |
 | v0.3.0 클라우드 Release 테스트 | PASS | Core 19건, Network 31건, Windows 전용 드라이버 시험 1건 제외 |
 | [v0.3.0 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50147543964) | PASS | Release 빌드 및 일반 테스트 |
