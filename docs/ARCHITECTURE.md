@@ -1,11 +1,13 @@
 # SpeedGate 구조
 
-## Phase 1 구현
+## Phase 2 구현
 
-실선은 현재 프로젝트 참조이며 점선은 향후 런타임 통신이다. 솔루션의 src 아래에 제품 프로젝트 5개, tests 아래에 테스트 프로젝트 2개가 있다.
+실선은 현재 프로젝트 참조이며 점선은 향후 런타임 통신이다. 솔루션의 src 아래에 제품 프로젝트 6개, tests 아래에 테스트 프로젝트 2개가 있다.
 
 ```mermaid
 flowchart LR
+    Desktop --> App
+    Desktop --> Service
     App[App · WPF] --> Core
     App --> Contracts
     Service[Service · Worker] --> Contracts
@@ -17,10 +19,10 @@ flowchart LR
     Network -. 향후 연동 .-> WinDivert
 ```
 
-- App은 Views에서 ViewModels의 읽기 전용 상태를 바인딩하고 Resources에서 다크 테마 색상을 가져온다. 버전은 공통 빌드 설정이 반영된 어셈블리에서 읽는다.
-- Core와 Contracts는 net10.0으로 Windows 의존성을 차단한다. Network와 Contracts는 아직 프로젝트 경계만 정의했다. 메시지나 엔진 인터페이스는 실제 사용 사례가 정해질 때 도입한다.
-- App, Network, Service, Network.Tests는 net10.0-windows 및 EnableWindowsTargeting을 사용한다. 실행 프로젝트는 x64다. Service는 Worker SDK의 Generic Host로 시작과 종료, 기본 로깅만 담당한다.
-- Core.Tests는 순수 계산을, Network.Tests는 빌드된 엔진의 호스트 및 WPF 의존 여부를 검사한다.
+- Desktop은 실행 진입점이다. Worker와 WPF를 같은 프로세스에서 시작해 별도 설치를 피한다. Service가 Network를 소유하고 App은 Contracts의 스냅샷만 전달받는다. 독립 Windows Service 및 Named Pipe는 향후 단계다.
+- Network는 Microsoft.Diagnostics.Tracing.TraceEvent 3.2.8(MIT, 라이선스 포함)로 고유한 실시간 ETW 세션을 열고 종료 시 해제한다. Microsoft-Windows-Kernel-Network v0의 TCP 10/11, 26/27 및 UDP 42/43, 58/59에서 PID와 전송 크기만 읽는다. 홀수는 수신이다. 연결 및 재전송 이벤트를 제외한다. 주소, 페이로드, 실행 경로를 저장하지 않는다.
+- 약 1초마다 PID별 합계를 교체하고 실제 경과 시간으로 나눈다. 한 구간에서 최대 4096개 PID를 집계하고 초과 시 경고한다. 최초 이벤트보다 늦게 시작했거나 조회할 수 없는 프로세스는 식별 불가로 둔다. 같은 프로그램의 다른 PID는 구분한다.
+- 활성 어댑터(루프백·터널 제외)의 누적 수신/송신량 차이를 별도로 표시한다. 첫 관측과 카운터 초기화 구간은 제외한다. 권한 부족 시 이 수치만 제공한다. ETW 지연·손실, 가상 어댑터, 계층 차이 때문에 측정치는 근사값이다.
 
 ### 속도 변환 정책
 

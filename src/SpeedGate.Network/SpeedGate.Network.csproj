@@ -4,6 +4,8 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="TraceEvent.LICENSE.txt" />
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.2.8" />
     <ProjectReference Include="../SpeedGate.Core/SpeedGate.Core.csproj" />
   </ItemGroup>
 </Project>

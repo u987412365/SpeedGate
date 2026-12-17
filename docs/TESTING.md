@@ -13,7 +13,7 @@ dotnet test SpeedGate.slnx -c Release --no-build --logger trx
 ```
 
 - Core만 실행하려면 `dotnet test tests/SpeedGate.Core.Tests -c Release`를 사용한다. 8개 단위의 SI 비율, 0과 음수, 잘못된 단위, 소수 왕복, 정밀도 한계, 최대값과 오버플로를 확인한다.
-- Network.Tests는 Windows 대상 어셈블리의 참조를 검사한다. 실제 Windows API나 드라이버의 동작은 별도 통합 검증이 필요하다.
+- Network.Tests는 이벤트 방향, 여러 PID, 식별 실패, 시간 간격, 어댑터 재연결과 어셈블리 참조를 검사한다. 실제 Windows API나 드라이버의 동작은 별도 통합 검증이 필요하다.
 - 두 테스트 프로젝트의 TestResults 폴더에서 TRX를 확인한다. CI는 main Push, main 대상 PR, 수동 실행 시 windows-latest에서 Release 빌드와 테스트를 수행하고 test-results 아티팩트를 보관한다. 실행 로그와 결과의 실패·누락 여부를 함께 확인한다.
 
 ## Windows 로컬 확인
@@ -21,13 +21,17 @@ dotnet test SpeedGate.slnx -c Release --no-build --logger trx
 Windows 10과 11 x64에서 각각 일반 사용자로 위 빌드를 마친 뒤 실행한다.
 
 ```powershell
-dotnet run --project src/SpeedGate.App -c Release --no-build
+dotnet run --project src/SpeedGate.Desktop -c Release --no-build
 dotnet run --project src/SpeedGate.Service -c Release --no-build
 ```
 
 1. SpeedGate 창이 중앙에 1100 × 700으로 열리고 900 × 550 미만으로 축소되지 않는지 확인한다. WPF의 크기 단위는 DPI 독립 단위다.
-2. 배율 100%와 150%에서 다크 배경, 한국어 문구, SpeedGate, 버전 v0.1.0, Phase 1이 잘리지 않고 표시되는지 확인한다. 창을 닫고 프로세스 종료를 확인한다.
+2. 배율 100%와 150%에서 다크 배경, 한국어 문구, SpeedGate, 버전 v0.2.0, Phase 2이 잘리지 않고 표시되는지 확인한다. 창을 닫고 프로세스 종료를 확인한다.
 3. Worker 시작 로그를 확인하고 Ctrl+C로 종료한다. 권한 상승 요청, 서비스 등록, 드라이버 설치, 네트워크 설정 변경이 없어야 한다.
+
+4. 일반 권한에서 어댑터 갱신을 확인한다. 권한 안내가 나오면 닫고 관리자 권한으로 다시 실행한다. 브라우저 다운로드와 업로드를 각각 진행해 방향별 변화와 작업 관리자 세부 정보의 PID를 비교한다. 중단 후 해당 PID가 새 이벤트가 없는 구간에서 사라지는지 확인한다.
+5. Xbox 다운로드를 시작·일시 정지·재개해 같이 변하는 PID를 기록한다. 공유 호스트만 보이면 Xbox로 확정하지 않는다. Mbps를 MB/s로 바꿀 때는 8로 나눈다. VPN과 가상 어댑터는 중복될 수 있고 로컬 통신과 ETW 버퍼 지연으로 두 합계가 다를 수 있다.
+6. 별도 Windows 통합 시험은 관리자 PowerShell에서 `./tools/Test-Desktop.ps1 -File ./artifacts/win-x64/SpeedGate.exe`를 사용한다. 공개 NuGet 메타데이터를 읽는 PowerShell이 표에 표시되는지, 종료 후 ETW 세션이 남지 않는지 확인한다.
 
 실제 성공은 PASS, 실패는 FAIL, 미실시는 NOT TESTED, 환경·권한으로 실행할 수 없는 경우는 BLOCKED로 기록한다. OS, SDK, 명령, 테스트 개수와 실패 재현 조건을 함께 남긴다.
 
@@ -43,8 +47,8 @@ dotnet run --project src/SpeedGate.Service -c Release --no-build
 저장소 루트에서 다음 명령으로 .NET 런타임을 포함한 WPF 앱을 만든다.
 
 ```powershell
-dotnet publish src/SpeedGate.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -o artifacts/win-x64
-Get-FileHash artifacts/win-x64/SpeedGate.App.exe -Algorithm SHA256
+dotnet publish src/SpeedGate.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -o artifacts/win-x64
+Get-FileHash artifacts/win-x64/SpeedGate.exe -Algorithm SHA256
 ```
 
-v0.1.0 배포 파일명은 SpeedGate-v0.1.0-win-x64.exe다. 게시 전 파일 해시를 확인하고 Windows에서 별도 .NET 설치 없이 실행되는지 검증한다. 실행 시 네이티브 라이브러리가 임시 폴더에 풀릴 수 있다.
+v0.2.0 배포 파일명은 SpeedGate-v0.2.0-win-x64.exe다. 게시 전 파일 해시를 확인하고 Windows에서 별도 .NET 설치 없이 실행되는지 검증한다. 실행 시 네이티브 라이브러리가 임시 폴더에 풀릴 수 있다.

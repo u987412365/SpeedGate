@@ -1,0 +1,40 @@
+name: Phase 2 Windows verification
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build SpeedGate.slnx -c Release
+      - run: dotnet test SpeedGate.slnx -c Release --no-build
+      - run: dotnet publish src/SpeedGate.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -o artifacts/win-x64
+      - name: Verify standalone EXE and live PID
+        shell: powershell
+        run: |
+          $file = 'artifacts/win-x64/SpeedGate-v0.2.0-win-x64.exe'
+          if (@(Get-ChildItem artifacts/win-x64 -File -Recurse).Count -ne 1) { throw 'Extra files' }
+          Move-Item artifacts/win-x64/SpeedGate.exe $file
+          ./tools/Test-Desktop.ps1 -File $file
+          (Get-FileHash $file).Hash
+      - name: Attach verified executable to matching draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json |
+            Where-Object { $_.draft -and $_.tag_name -eq 'v0.2.0' -and $_.target_commitish -eq $env:GITHUB_SHA }
+          if (!$release) { throw 'Missing draft for this exact commit' }
+          gh release upload v0.2.0 artifacts/win-x64/SpeedGate-v0.2.0-win-x64.exe
