@@ -9,8 +9,6 @@ jobs:
   verify:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
-    permissions:
-      contents: write
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -25,19 +23,11 @@ jobs:
       - name: Verify standalone EXE and live PID
         shell: powershell
         run: |
-          $file = 'artifacts/win-x64/SpeedGate-v0.2.1-win-x64.exe'
-          Move-Item artifacts/win-x64/SpeedGate.exe $file
+          $file = 'artifacts/win-x64/SpeedGate.exe'
+          $expected = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
           $version = (Get-Item $file).VersionInfo.ProductVersion
-          if ($version -notmatch '^0[.]2[.]1([+]|$)') { throw "Unexpected version $version" }
+          if ($version.Split('+')[0] -ne $expected) { throw "Unexpected version $version" }
           Write-Output "Verified product version $version"
           if (@(Get-ChildItem artifacts/win-x64 -File -Recurse).Count -ne 1) { throw 'Extra files' }
           ./tools/Test-Desktop.ps1 -File $file
           (Get-FileHash $file).Hash
-      - name: Attach verified executable to v0.2.1 draft only
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json |
-            Where-Object { $_.draft -and $_.tag_name -eq 'v0.2.1' -and $_.target_commitish -eq $env:GITHUB_SHA }
-          if (!$release) { throw 'Missing draft for this exact commit' }
-          gh release upload v0.2.1 artifacts/win-x64/SpeedGate-v0.2.1-win-x64.exe
