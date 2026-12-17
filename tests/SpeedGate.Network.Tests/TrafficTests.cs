@@ -88,19 +88,37 @@ public class TrafficTests
     public void HandlesAdapterResetAdditionAndRemoval()
     {
         var meter = new AdapterMeter();
-        Assert.Null(meter.Difference(new() { ["a"] = new(100, 200) }));
-        Assert.Equal(new Bytes(10, 20), meter.Difference(new()
-        {
-            ["a"] = new(110, 220),
-            ["b"] = new(500, 300)
-        }));
-        Assert.Equal(new Bytes(3, 5), meter.Difference(new()
-        {
-            ["a"] = new(1, 1),
-            ["b"] = new(503, 305)
-        }));
-        Assert.Null(meter.Difference([]));
-        Assert.Null(meter.Difference(new() { ["a"] = new(600, 700) }));
+        Dictionary<string, string> names = new() { ["a"] = "LAN", ["b"] = "Wi-Fi" };
+        Assert.Empty(meter.Difference(new() { ["a"] = new(100, 200) }, names));
+        var first = meter.Difference(new() { ["a"] = new(110, 220), ["b"] = new(500, 300) }, names);
+        Assert.Equal(new AdapterDelta("LAN", new Bytes(10, 20)), Assert.Single(first));
+        var second = meter.Difference(new() { ["a"] = new(1, 1), ["b"] = new(503, 305) }, names);
+        Assert.Equal(new AdapterDelta("Wi-Fi", new Bytes(3, 5)), Assert.Single(second));
+        Assert.Empty(meter.Difference([], names));
+        Assert.Empty(meter.Difference(new() { ["a"] = new(600, 700) }, names));
+    }
+
+    [Fact]
+    public void DoesNotMultiplyMirroredTrafficAcrossFiveAdapters()
+    {
+        var meter = new AdapterMeter();
+        var names = Enumerable.Range(1, 5).ToDictionary(i => i.ToString(), i => $"LAN {i}");
+        meter.Difference(names.Keys.ToDictionary(id => id, _ => new Bytes()), names);
+        var result = meter.Difference(names.Keys.ToDictionary(id => id, _ => new Bytes(12_300_000, 0)), names);
+        Assert.Equal(5, result.Length);
+        Assert.Equal("LAN 1", result[0].Name);
+        Assert.All(result, adapter => Assert.Equal(98.4m,
+            TrafficRate.Mbps(adapter.Traffic.Received, TimeSpan.FromSeconds(1))));
+    }
+
+    [Fact]
+    public void BusiestAdapterKeepsBothDirectionsTogether()
+    {
+        var meter = new AdapterMeter();
+        Dictionary<string, string> names = new() { ["a"] = "LAN", ["b"] = "Wi-Fi" };
+        meter.Difference(new() { ["a"] = new(), ["b"] = new() }, names);
+        var result = meter.Difference(new() { ["a"] = new(40, 50), ["b"] = new(100, 1) }, names);
+        Assert.Equal(new AdapterDelta("Wi-Fi", new Bytes(100, 1)), result[0]);
     }
 
     [Fact]

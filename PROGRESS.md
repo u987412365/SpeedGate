@@ -1,8 +1,10 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-18 (KST) · Phase 2 / 10 · v0.2.0
+마지막 업데이트 2026-12-18 (KST) · Phase 2 / 10 · v0.2.1
 
 ## 완료 및 진행 중
+
+- v0.2.1에서 활성 어댑터 합산을 단일 어댑터 선택 방식으로 변경하고 어댑터와 PID의 측정 구간을 QPC 기준으로 맞췄다. Linux Release 빌드 및 자동 테스트 32건 통과. 100 Mbps 회선의 Xbox 다운로드 시 기존 합계가 약 492 Mbps인 두 시점에서 gamingservicesnet이 약 167 및 14 Mbps로 표시됐다. 실제 원인은 미확정이며 수정본의 Windows 비교가 필요하다.
 
 - [v0.2.0 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.2.0)에 Windows x64 단일 EXE를 게시했다. 코드 서명은 적용하지 않았다. 러너와 GitHub 자산의 SHA-256이 일치한다.
 
@@ -14,7 +16,7 @@
 | 환경 및 항목 | 상태 | 결과 |
 | --- | --- | --- |
 | Debian 13 x64, SDK 10.0.405 | PASS | NuGet 복원, 전체 Debug 및 Release 빌드, 각각 경고 0 오류 0 |
-| 클라우드 Release 테스트 | PASS | Core 15건, Network 12건, 실패 0, 건너뜀 0, TRX 2개 프로젝트 확인 |
+| 클라우드 Release 테스트 | PASS | Core 15건, Network 17건, 실패 0, 건너뜀 0, TRX 2개 프로젝트 확인 |
 | [Phase 2 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50138561930) | PASS | 복원, 빌드, 테스트 및 TRX 저장 |
 | [Windows 단일 EXE](https://github.com/u987412365/SpeedGate/actions/runs/50138578055) | PASS | 테스트 27건, PowerShell 통신 중 이름·PID 표시, 종료 및 ETW 세션 정리 |
 | Phase 1 클라우드 Worker | PASS | Generic Host 시작 및 종료 신호 처리, 종료 코드 0 |

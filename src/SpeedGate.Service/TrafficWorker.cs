@@ -13,9 +13,9 @@ public sealed class TrafficWorker(Action<TrafficSnapshot> publish) : BackgroundS
             decimal Rate(long bytes) => TrafficRate.Mbps(bytes, sample.Elapsed);
             var rows = sample.Processes.Select(row => new ProcessRate(row.Pid, row.Name,
                 Rate(row.Traffic.Received), Rate(row.Traffic.Sent))).ToArray();
-            publish(new TrafficSnapshot(DateTime.Now,
-                sample.Adapters is { } down ? Rate(down.Received) : null,
-                sample.Adapters is { } up ? Rate(up.Sent) : null, rows, sample.Warning));
+            var adapters = sample.Adapters.Select(adapter => new AdapterRate(adapter.Name,
+                Rate(adapter.Traffic.Received), Rate(adapter.Traffic.Sent))).ToArray();
+            publish(new TrafficSnapshot(sample.EndTime, adapters, rows, sample.Warning));
         }
     }
 }

@@ -17,10 +17,12 @@ internal sealed class TrafficMeter
     private Dictionary<int, (Bytes Traffic, DateTime First)> _pending = [];
     private bool _overflow;
 
+    internal static bool IsTransfer(int id) => id is 10 or 11 or 26 or 27 or 42 or 43 or 58 or 59;
+
     // Microsoft-Windows-Kernel-Network v0. PID와 전송 크기만 읽는다.
     public void Record(int eventId, ReadOnlySpan<byte> header, DateTime timestamp)
     {
-        if (header.Length < 8 || eventId is not (10 or 11 or 26 or 27 or 42 or 43 or 58 or 59))
+        if (header.Length < 8 || !IsTransfer(eventId))
         {
             return;
         }

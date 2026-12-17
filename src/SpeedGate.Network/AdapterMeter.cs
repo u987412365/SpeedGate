@@ -2,12 +2,15 @@ using System.Net.NetworkInformation;
 
 namespace SpeedGate.Network;
 
+public sealed record AdapterDelta(string Name, Bytes Traffic);
+
 internal sealed class AdapterMeter
 {
     private Dictionary<string, Bytes> _previous = [];
 
-    public Bytes? Sample()
+    public AdapterDelta[] Sample()
     {
+        var names = new Dictionary<string, string>();
         var current = new Dictionary<string, Bytes>();
         try
         {
@@ -19,6 +22,7 @@ internal sealed class AdapterMeter
                     continue;
                 }
 
+                names[adapter.Id] = adapter.Name;
                 var stats = adapter.GetIPStatistics();
                 current[adapter.Id] = new Bytes(stats.BytesReceived, stats.BytesSent);
             }
@@ -27,24 +31,24 @@ internal sealed class AdapterMeter
         {
             current.Clear();
         }
-        return Difference(current);
+        return Difference(current, names);
     }
 
-    internal Bytes? Difference(Dictionary<string, Bytes> current)
+    internal AdapterDelta[] Difference(Dictionary<string, Bytes> current, Dictionary<string, string> names)
     {
-        long received = 0, sent = 0;
-        bool available = false;
+        var deltas = new List<AdapterDelta>();
         foreach (var (id, now) in current)
         {
             if (_previous.TryGetValue(id, out var prior)
                 && now.Received >= prior.Received && now.Sent >= prior.Sent)
             {
-                received += now.Received - prior.Received;
-                sent += now.Sent - prior.Sent;
-                available = true;
+                deltas.Add(new AdapterDelta(names[id],
+                    new Bytes(now.Received - prior.Received, now.Sent - prior.Sent)));
             }
         }
         _previous = current;
-        return available ? new Bytes(received, sent) : null;
+        // VPN과 가상 스위치에서 같은 전송을 다시 셀 수 있으므로 인터페이스별로 유지한다.
+        return deltas.OrderByDescending(a => a.Traffic.Received + a.Traffic.Sent)
+            .ThenBy(a => a.Name, StringComparer.Ordinal).ToArray();
     }
 }

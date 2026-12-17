@@ -10,8 +10,13 @@ try {
     $app.Refresh()
     if ($app.MainWindowTitle -ne 'SpeedGate') { throw 'Missing SpeedGate window' }
     $window = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+    $combo = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+        [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+            [System.Windows.Automation.ControlType]::ComboBox))
+    if (!$combo) { throw 'Missing adapter selector' }
     $seen = $false
-    for ($i = 0; $i -lt 15; $i++) {
+    for ($i = 0; $i -lt 25; $i++) {
         # Download a small, public NuGet metadata document inside this process.
         $null = $http.GetStringAsync('https://api.nuget.org/v3/index.json').GetAwaiter().GetResult()
         Start-Sleep -Milliseconds 450

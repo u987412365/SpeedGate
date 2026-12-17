@@ -31,7 +31,7 @@ public partial class App : Application
         }
         catch (Exception)
         {
-            model.Update(new(DateTime.Now, null, null, [], "측정이 중단됐습니다. 앱을 다시 실행하세요."));
+            model.Update(new(DateTime.Now, [], [], "측정이 중단됐습니다. 앱을 다시 실행하세요."));
         }
     }
 
