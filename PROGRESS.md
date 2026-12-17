@@ -1,6 +1,6 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-18 (KST) · Phase 4 / 10 · v0.4.0 검증 중
+마지막 업데이트 2026-12-18 (KST) · Phase 4 / 10 · v0.4.0 게시 완료
 
 ## 완료 및 진행 중
 
@@ -34,7 +34,8 @@
 
 | 환경 및 항목 | 상태 | 결과 |
 | --- | --- | --- |
-| v0.4.0 Linux | PASS | Release 빌드 및 Core 28건, Network 39건 통과 |
+| [v0.4.0 CI](https://github.com/u987412365/SpeedGate/actions/runs/50169690036) 및 [Windows 실행 시험](https://github.com/u987412365/SpeedGate/actions/runs/50169691687) | PASS | 일반 67건, 드라이버 통합 1건. 루프백 동시 전송 50/10 설정에서 49.98/8.78 Mbps. EXE 버전, 입력란 편집, PID, 정상 종료와 ETW 정리, 어댑터 복원 확인 |
+| v0.4.0 Linux | PASS | Debug 및 Release 빌드 및 Core 28건, Network 39건 통과 |
 | v0.4.0 사용자 PC | NOT TESTED | 여러 실제 앱, 장시간 부하, 강제 종료 후 복구 |
 | v0.3.1 Linux SDK 10.0.405 | PASS | Release 빌드 경고·오류 0, Core 19건과 Network 36건 통과, win-x64 단일 EXE 생성 |
 | [v0.3.1 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50166689340) 및 [실행 검증](https://github.com/u987412365/SpeedGate/actions/runs/50166690021) | PASS | 일반 55건, 드라이버 통합 1건. 필터 2개 루프백 합산 50.21 Mbps, 해제, EXE 버전·실행, PID, ETW 정리와 어댑터 복원 확인 |
@@ -57,6 +58,8 @@
 | GitHub Actions ci.yml | PASS | [최초 main 빌드 및 테스트 성공](https://github.com/u987412365/SpeedGate/actions/runs/50133545035) |
 
 ## 알려진 문제와 다음 작업
+
+v0.4.0에서 우선 실제 두 PID에 서로 다른 한도를 걸어 변경·해제, 저속 업로드 편차, 장시간 부하, 강제 종료 후 복구를 확인한다. 시간 설정과 시험 버퍼를 함께 변경했으므로 최초 업로드 편차의 원인을 분리해 검증해야 한다. 한 시간 일정 시험은 시뮬레이션이다.
 
 Linux에서 VSTest가 VSTEST_ARTIFACTS_DIRECTORY 미설정으로 사용자 전용 임시 폴더를 사용한다는 안내를 출력했다. Test SDK 18.13.0에서도 동일하며 테스트와 TRX 저장은 성공했다. Windows CI에서 재현 여부를 확인한다. 크로스 빌드는 WPF 표시나 Windows 네트워크 동작을 검증하지 않는다.
 
