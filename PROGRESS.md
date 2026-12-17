@@ -4,6 +4,8 @@
 
 ## 완료 및 진행 중
 
+- 기본 개발 브랜치는 `main` 하나로 운영한다. 예외 조건과 푸시 기준은 [개발 규칙](AGENTS.md)을 따른다.
+
 - Phase 1 코드와 문서 구성을 완료했다. 7개 프로젝트, 공통 설정, 한국어 WPF/MVVM 시작 화면, Worker 호스트, SI 속도 변환, xUnit 테스트, Windows CI 워크플로가 있다.
 - Windows x64 단일 실행 파일로 App만 배포한다. .NET 런타임을 포함하며 코드 서명은 적용하지 않았다. [v0.1.0 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.1.0)에 게시했다.
 - 현재 남은 검증은 Windows 로컬 실행과 정규 CI 첫 실행이다. [검증 절차](docs/TESTING.md)에 따라 결과를 추가한다.
