@@ -93,9 +93,9 @@ internal static class WinDivertNative
         {
             throw new Win32Exception();
         }
-        // 큐 크기 2 MiB, 최대 지연 설정 350 ms, 최대 2048개
+        // 큐 크기 2 MiB, 최대 지연 설정 1000 ms, 최대 2048개
         if (!WinDivertSetParam(handle, 2, 2 * 1024 * 1024) ||
-            !WinDivertSetParam(handle, 1, 350) || !WinDivertSetParam(handle, 0, 2048))
+            !WinDivertSetParam(handle, 1, 1000) || !WinDivertSetParam(handle, 0, 2048))
         {
             int error = Marshal.GetLastWin32Error();
             handle.Dispose();

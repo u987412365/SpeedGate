@@ -43,6 +43,8 @@ public class WindowsLimitTests(ITestOutputHelper output)
         listener.Start();
         var endpoint = (IPEndPoint)listener.LocalEndpoint;
         using var first = new TcpClient();
+        // 루프백의 대형 일괄 송신이 짧은 업로드 측정 구간을 압도하지 않도록 송신 버퍼를 제한한다.
+        first.SendBufferSize = 64 * 1024;
         using var second = new TcpClient();
         using var other = new TcpClient();
         await first.ConnectAsync(endpoint, timeout.Token);
@@ -87,7 +89,7 @@ public class WindowsLimitTests(ITestOutputHelper output)
             Assert.True(pump.BytesSent >= 15_900_000);
             Assert.InRange(rate, 40, 55);
             double up = await reverseTransfer;
-            output.WriteLine($"Verified upload: {up:F2} Mbps, paced bytes: {upload.BytesSent}");
+            output.WriteLine($"Measured upload: {up:F2} Mbps, paced bytes: {upload.BytesSent}");
             Assert.True(upload.BytesSent >= 3_190_000);
             Assert.InRange(up, 8, 11);
         }
