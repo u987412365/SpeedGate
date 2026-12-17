@@ -4,11 +4,13 @@
 
 ## 완료 및 진행 중
 
+- Phase 1 커밋 3건의 작성자와 커미터를 저장소 소유자로 정정했다. v0.1.0 태그의 소스 트리는 동일하며 배포 EXE는 기존 빌드다.
+
 - 기본 개발 브랜치는 `main` 하나로 운영한다. 예외 조건과 푸시 기준은 [개발 규칙](AGENTS.md)을 따른다.
 
 - Phase 1 코드와 문서 구성을 완료했다. 7개 프로젝트, 공통 설정, 한국어 WPF/MVVM 시작 화면, Worker 호스트, SI 속도 변환, xUnit 테스트, Windows CI 워크플로가 있다.
 - Windows x64 단일 실행 파일로 App만 배포한다. .NET 런타임을 포함하며 코드 서명은 적용하지 않았다. [v0.1.0 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.1.0)에 게시했다.
-- 현재 남은 검증은 Windows 로컬 실행과 정규 CI 첫 실행이다. [검증 절차](docs/TESTING.md)에 따라 결과를 추가한다.
+- 현재 남은 검증은 Windows 로컬 실행이다. [검증 절차](docs/TESTING.md)에 따라 결과를 추가한다.
 - Phase 2~10은 미착수다. Network와 Contracts는 프로젝트만 있으며 Service에는 백그라운드 엔진이 없다. 패킷 수집·제어, 서비스 등록, 배포와 업데이트는 구현하지 않았다.
 
 ## 검증 기록
@@ -22,7 +24,7 @@
 | Linux에서 WPF 실행 | BLOCKED | WindowsDesktop 런타임 필요 |
 | Windows 10/11 x64 로컬 | NOT TESTED | 화면 크기·배율·바인딩, Worker 콘솔 종료, Windows 빌드 및 테스트 미확인 |
 | [일회성 Windows 빌드](https://github.com/u987412365/SpeedGate/actions/runs/50132485033) | PASS | 테스트 16건, 단일 EXE 실행과 창 제목 확인, 업로드 전후 SHA-256 일치 |
-| GitHub Actions ci.yml | NOT TESTED | 워크플로 작성 완료, 원격 실행 결과 없음 |
+| GitHub Actions ci.yml | PASS | [최초 main 빌드 및 테스트 성공](https://github.com/u987412365/SpeedGate/actions/runs/50133545035) |
 
 ## 알려진 문제와 다음 작업
 
