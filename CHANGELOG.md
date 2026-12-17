@@ -1,0 +1,28 @@
+# 변경 기록
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-18
+
+### Added
+
+- Windows x64용 런타임 포함 단일 실행 파일을 제공한다.
+
+- .NET 10 솔루션과 공통 빌드 설정, WPF 시작 화면, Worker 호스트, Network 및 Contracts 프로젝트를 추가했다.
+- SI 속도 변환과 xUnit 테스트, Windows CI 워크플로 및 개발 문서를 추가했다.
+
+### Changed
+
+- README에 구현 상태와 CLI 사용법을 반영하고 .gitignore에 로컬 인증 자료 패턴을 추가했다.
+
+### Fixed
+
+- 해당 없음.
+
+### Removed
+
+- 해당 없음.
+
+### Security
+
+- CI의 기본 권한을 저장소 내용 읽기로 제한했다.
