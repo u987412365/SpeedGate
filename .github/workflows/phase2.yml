@@ -10,8 +10,6 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 12
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,16 +23,7 @@ jobs:
       - name: Verify standalone EXE and live PID
         shell: powershell
         run: |
-          $file = 'artifacts/win-x64/SpeedGate-v0.2.0-win-x64.exe'
+          $file = 'artifacts/win-x64/SpeedGate.exe'
           if (@(Get-ChildItem artifacts/win-x64 -File -Recurse).Count -ne 1) { throw 'Extra files' }
-          Move-Item artifacts/win-x64/SpeedGate.exe $file
           ./tools/Test-Desktop.ps1 -File $file
           (Get-FileHash $file).Hash
-      - name: Attach verified executable to matching draft only
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json |
-            Where-Object { $_.draft -and $_.tag_name -eq 'v0.2.0' -and $_.target_commitish -eq $env:GITHUB_SHA }
-          if (!$release) { throw 'Missing draft for this exact commit' }
-          gh release upload v0.2.0 artifacts/win-x64/SpeedGate-v0.2.0-win-x64.exe

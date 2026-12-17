@@ -4,6 +4,8 @@
 
 ## 완료 및 진행 중
 
+- [v0.2.0 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.2.0)에 Windows x64 단일 EXE를 게시했다. 코드 서명은 적용하지 않았다. 러너와 GitHub 자산의 SHA-256이 일치한다.
+
 - Phase 1 기반 위에 ETW PID별 송수신량, 어댑터 카운터, 권한 안내 및 한국어 실시간 표를 구현했다. Desktop이 App과 Service를 연결한다. 개발 브랜치는 main 하나다.
 - Windows 로컬 Xbox 및 공유 서비스 식별은 미검증이다. Phase 3 이후 속도 제한·서비스 등록·자동 업데이트는 미구현이다.
 
@@ -13,10 +15,12 @@
 | --- | --- | --- |
 | Debian 13 x64, SDK 10.0.405 | PASS | NuGet 복원, 전체 Debug 및 Release 빌드, 각각 경고 0 오류 0 |
 | 클라우드 Release 테스트 | PASS | Core 15건, Network 12건, 실패 0, 건너뜀 0, TRX 2개 프로젝트 확인 |
+| [Phase 2 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50138561930) | PASS | 복원, 빌드, 테스트 및 TRX 저장 |
+| [Windows 단일 EXE](https://github.com/u987412365/SpeedGate/actions/runs/50138578055) | PASS | 테스트 27건, PowerShell 통신 중 이름·PID 표시, 종료 및 ETW 세션 정리 |
 | Phase 1 클라우드 Worker | PASS | Generic Host 시작 및 종료 신호 처리, 종료 코드 0 |
 | 프로젝트 참조 및 CI 정적 검토 | PASS | 순환 참조 없음, YAML 구문과 트리거, 권한, 실행 환경 확인 |
 | Linux에서 WPF 실행 | BLOCKED | WindowsDesktop 런타임 필요 |
-| Windows 10/11 x64 로컬 | NOT TESTED | 화면 크기·배율·바인딩, Worker 콘솔 종료, Windows 빌드 및 테스트 미확인 |
+| Windows 10/11 x64 로컬 | NOT TESTED | 사용자 PC 배율, 일반 권한 대체 동작, 장시간 속도 정확도와 Xbox 식별 미확인 |
 | [Phase 1 Windows 빌드](https://github.com/u987412365/SpeedGate/actions/runs/50132485033) | PASS | 테스트 16건, 단일 EXE 실행과 창 제목 확인, 업로드 전후 SHA-256 일치 |
 | GitHub Actions ci.yml | PASS | [최초 main 빌드 및 테스트 성공](https://github.com/u987412365/SpeedGate/actions/runs/50133545035) |
 
