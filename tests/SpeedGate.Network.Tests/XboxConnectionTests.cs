@@ -36,10 +36,33 @@ public class XboxConnectionTests
     {
         var v4 = XboxConnections.Parse(Row(false), false, 123)!;
         var v6 = XboxConnections.Parse(Row(true), true, 123)!;
-        var filter = XboxLimiter.BuildFilter([v4, v6]);
+        var filter = Assert.Single(XboxLimiter.BuildFilters([v4, v6]));
         Assert.StartsWith("inbound and !loopback and tcp and tcp.PayloadLength > 0 and (", filter);
         Assert.Contains("(ip.DstAddr == 192.0.2.1 and ip.SrcAddr == 192.0.2.2 and tcp.DstPort == 52789 and tcp.SrcPort == 443)", filter);
         Assert.Contains("(ipv6.DstAddr == 2001:db8::1 and ipv6.SrcAddr == 2001:db8::2 and tcp.DstPort == 52789 and tcp.SrcPort == 443)", filter);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(32, 1)]
+    [InlineData(33, 2)]
+    [InlineData(100, 4)]
+    [InlineData(256, 8)]
+    public void SplitsWithoutOmittingOrDuplicatingConnections(int count, int groups)
+    {
+        var flows = Enumerable.Range(0, count).Select(i =>
+            XboxConnections.Parse(Row(i % 2 == 0), i % 2 == 0, 123)! with { LocalPort = (ushort)(50000 + i) }).ToArray();
+        var filters = XboxLimiter.BuildFilters(flows);
+        Assert.Equal(groups, filters.Length);
+        const string prefix = "inbound and !loopback and tcp and tcp.PayloadLength > 0 and (";
+        var matches = filters.SelectMany(filter =>
+        {
+            Assert.StartsWith(prefix, filter);
+            var entries = filter[prefix.Length..^1].Split(" or ");
+            Assert.InRange(entries.Length, 1, 32);
+            return entries;
+        });
+        Assert.Equal(flows.Select(flow => flow.Match), matches);
     }
 
     [Fact]
@@ -47,8 +70,7 @@ public class XboxConnectionTests
     {
         var row = Row(false);
         var flow = XboxConnections.Parse(row, false, 123)!;
-        Assert.Throws<ArgumentOutOfRangeException>(() => XboxLimiter.BuildFilter([]));
-        Assert.Throws<ArgumentOutOfRangeException>(() => XboxLimiter.BuildFilter(Enumerable.Repeat(flow, 33).ToArray()));
+        Assert.Throws<ArgumentOutOfRangeException>(() => XboxLimiter.BuildFilters(Enumerable.Repeat(flow, 257).ToArray()));
         IPAddress.Loopback.GetAddressBytes().CopyTo(row, 12);
         Assert.Null(XboxConnections.Parse(row, false, 123));
     }

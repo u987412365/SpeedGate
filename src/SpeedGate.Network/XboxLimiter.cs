@@ -7,12 +7,20 @@ namespace SpeedGate.Network;
 
 public static class XboxLimiter
 {
-    internal static string BuildFilter(IReadOnlyList<TcpFlow> flows)
+    private const int FlowsPerFilter = 32;
+    internal const int MaxFlows = FlowsPerFilter * 8;
+
+    internal static string[] BuildFilters(TcpFlow[] flows)
     {
-        if (flows.Count is 0 or > 32)
+        if (flows.Length > MaxFlows)
         {
             throw new ArgumentOutOfRangeException(nameof(flows));
         }
+        return flows.Chunk(FlowsPerFilter).Select(BuildFilter).ToArray();
+    }
+
+    private static string BuildFilter(TcpFlow[] flows)
+    {
         return "inbound and !loopback and tcp and tcp.PayloadLength > 0 and (" +
             string.Join(" or ", flows.Select(f => f.Match)) + ")";
     }
@@ -68,7 +76,7 @@ public static class XboxLimiter
     {
         var started = target.StartTime;
         var pump = new DownloadPump();
-        string? active = null;
+        TcpFlow[] active = [];
         Task? running = null;
         CancellationTokenSource? shutdown = null;
         var idle = Stopwatch.StartNew();
@@ -88,7 +96,7 @@ public static class XboxLimiter
                 source.Cancel();
                 await running!.ConfigureAwait(false);
             }
-            active = null;
+            active = [];
             running = null;
         }
 
@@ -113,24 +121,23 @@ public static class XboxLimiter
                 {
                     return "제한 해제 · 서비스 PID가 변경됐습니다.";
                 }
-                if (flows.Length > 32)
+                if (flows.Length > MaxFlows)
                 {
-                    return "제한 중지 · 대상 TCP 연결이 32개를 초과했습니다.";
+                    return $"제한 중지 · 대상 TCP 연결 {flows.Length}개 (최대 {MaxFlows}개)";
                 }
 
-                string? next = flows.Length == 0 ? null : BuildFilter(flows);
-                if (next != active)
+                if (!active.SequenceEqual(flows))
                 {
                     await CloseAsync().ConfigureAwait(false);
                     stop.ThrowIfCancellationRequested();
-                    if (next != null && !target.HasExited)
+                    if (flows.Length > 0 && !target.HasExited)
                     {
                         shutdown = CancellationTokenSource.CreateLinkedTokenSource(stop);
-                        active = next;
-                        running = pump.RunAsync(next, shutdown.Token);
+                        active = flows;
+                        running = pump.RunAsync(BuildFilters(flows), shutdown.Token);
                     }
                 }
-                if (active == null)
+                if (active.Length == 0)
                 {
                     if (idle.Elapsed.TotalSeconds >= 30)
                     {

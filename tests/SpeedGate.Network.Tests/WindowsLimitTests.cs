@@ -26,11 +26,11 @@ public class WindowsLimitTests(ITestOutputHelper output)
         // 실제 Xbox가 없는 러너에서도 Windows TCP 테이블과 제품 필터 문법을 검증한다.
         _ = XboxConnections.Read(Environment.ProcessId);
         using var service = XboxConnections.FindService();
-        var inbound = XboxLimiter.BuildFilter([
+        var inbound = XboxLimiter.BuildFilters([
             new TcpFlow(IPAddress.Parse("192.0.2.1"), 49155, IPAddress.Parse("192.0.2.2"), 443),
             new TcpFlow(IPAddress.Parse("2001:db8::1"), 49156, IPAddress.Parse("2001:db8::2"), 80)
         ]);
-        Assert.True(WinDivertNative.WinDivertHelperCompileFilter(inbound, 0, 0, 0, out _, out _));
+        Assert.True(WinDivertNative.WinDivertHelperCompileFilter(Assert.Single(inbound), 0, 0, 0, out _, out _));
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(35));
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -49,10 +49,11 @@ public class WindowsLimitTests(ITestOutputHelper output)
             (ushort)((IPEndPoint)client.Client.LocalEndPoint!).Port, IPAddress.Loopback, (ushort)endpoint.Port);
 
         // Windows는 루프백 양방향을 모두 outbound로 분류한다. 이 시험의 두 소켓만 지정한다.
-        string filter = $"outbound and loopback and tcp.PayloadLength > 0 and ({Flow(first).Match} or {Flow(second).Match})";
+        string[] filters = [.. new[] { first, second }.Select(client =>
+            $"outbound and loopback and tcp.PayloadLength > 0 and {Flow(client).Match}")];
         using var stop = new CancellationTokenSource();
         var pump = new DownloadPump();
-        var work = pump.RunAsync(filter, stop.Token);
+        var work = pump.RunAsync(filters, stop.Token);
         try
         {
             await Task.Delay(1200, timeout.Token);

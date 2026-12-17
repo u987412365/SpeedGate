@@ -13,9 +13,18 @@ internal sealed class DownloadPump
 
     internal long BytesSent => Interlocked.Read(ref _bytes);
 
-    internal Task RunAsync(string filter, CancellationToken stop)
-        => Task.Factory.StartNew(() => Run(filter, stop), CancellationToken.None,
-            TaskCreationOptions.LongRunning, TaskScheduler.Default);
+    internal async Task RunAsync(string[] filters, CancellationToken stop)
+    {
+        using var group = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        var workers = filters.Select(filter => Task.Factory.StartNew(
+            () => Run(filter, group.Token), CancellationToken.None,
+            TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
+
+        // 한 필터라도 종료되면 나머지도 해제하고 모든 핸들이 닫힌 후 오류를 전달한다.
+        await Task.WhenAny(workers).ConfigureAwait(false);
+        group.Cancel();
+        await Task.WhenAll(workers).ConfigureAwait(false);
+    }
 
     private void Run(string filter, CancellationToken stop)
     {
@@ -42,7 +51,11 @@ internal sealed class DownloadPump
             // 해제 시 큐에 있던 패킷은 지연 없이 원형 그대로 전달한다.
             if (!stop.IsCancellationRequested)
             {
-                var wait = _budget.Reserve((int)length, _clock.Elapsed);
+                TimeSpan wait;
+                lock (_budget)
+                {
+                    wait = _budget.Reserve((int)length, _clock.Elapsed);
+                }
                 if (wait > TimeSpan.Zero)
                 {
                     stop.WaitHandle.WaitOne((int)Math.Ceiling(wait.TotalMilliseconds));

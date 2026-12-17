@@ -1,8 +1,11 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-18 (KST) · Phase 3 / 10 · v0.3.0
+마지막 업데이트 2026-12-18 (KST) · Phase 3 / 10 · v0.3.1 개발 중
 
 ## 완료 및 진행 중
+
+- v0.3.0 사용자 시험에서 대상 TCP가 32개를 넘어 제한이 중지됐다. 실제 연결 수는 알 수 없다. v0.3.1에서 필터를 최대 8개로 나누고 전체 50 Mbps 일정을 공유하도록 수정했다. 테스트용 EXE를 생성했으며 공개 배포 전이다.
+- 다음 검증은 Windows에서 필터 두 개의 합산 및 해제 시험을 실행한 뒤 실제 Xbox 다운로드 중 TCP 33개 이상에서 제한 경유 속도와 복구를 확인하는 것이다.
 
 - [v0.3.0 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.3.0)에 검증한 커밋 `536c276`의 Windows x64 단일 EXE를 게시했다. 러너와 GitHub 자산의 SHA-256은 `263a723a4af323d9bba7ecf5884dcf80cbacba0c3e21a92451446b9862b26b5d`로 일치한다. 앱은 미서명이다. 배포 후 수동 검증 워크플로에서 업로드 단계와 쓰기 권한을 제거했다.
 
@@ -25,8 +28,10 @@
 
 | 환경 및 항목 | 상태 | 결과 |
 | --- | --- | --- |
-| Debian 13 x64, SDK 10.0.405 | PASS | NuGet 복원, 전체 Debug 및 Release 빌드, 각각 경고 0 오류 0 |
-| 클라우드 Release 테스트 | PASS | Core 19건, Network 31건, Windows 전용 드라이버 시험 1건 제외 |
+| v0.3.1 Linux SDK 10.0.405 | PASS | Release 빌드 경고·오류 0, Core 19건과 Network 36건 통과, win-x64 단일 EXE 생성 |
+| v0.3.1 Windows | NOT TESTED | 드라이버 통합 1건 건너뜀. EXE 실행 및 Xbox 실측 미검증 |
+| v0.3.0 Debian 13 x64, SDK 10.0.405 | PASS | NuGet 복원, 전체 Debug 및 Release 빌드, 각각 경고 0 오류 0 |
+| v0.3.0 클라우드 Release 테스트 | PASS | Core 19건, Network 31건, Windows 전용 드라이버 시험 1건 제외 |
 | [v0.3.0 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50147543964) | PASS | Release 빌드 및 일반 테스트 |
 | [v0.3.0 Windows 검증](https://github.com/u987412365/SpeedGate/actions/runs/50147542117) | PASS | 일반 50건과 별도 WinDivert 통합 시험 1건 통과. 루프백 TCP 2개 합산 50.06 Mbps. 드라이버 서명, EXE 버전 및 실행, 실시간 PID, 종료와 ETW 정리, 어댑터 선택 복원 확인 |
 | [v0.2.2 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50144775748) | PASS | 빌드, 테스트 41건, TRX 저장 |
