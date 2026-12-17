@@ -1,6 +1,6 @@
 namespace SpeedGate.Contracts;
 
-public sealed record ProcessRate(int Pid, string Name, decimal DownloadMbps, decimal UploadMbps);
+public sealed record ProcessRate(int Pid, string Name, decimal DownloadMbps, decimal UploadMbps, DateTime Observed);
 
 public sealed record AdapterRate(string Id, string Name, decimal DownloadMbps, decimal UploadMbps);
 

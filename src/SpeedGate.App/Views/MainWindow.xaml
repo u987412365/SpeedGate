@@ -63,18 +63,39 @@
             </UniformGrid>
         </DockPanel>
         <StackPanel Grid.Row="2" Margin="0,0,0,14">
-            <Border Background="#182F35" CornerRadius="8" Padding="16,10" Margin="0,0,0,12">
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="{Binding LimitButton}"
-                            Command="{Binding ToggleLimitCommand}" AutomationProperties.AutomationId="XboxLimit"
-                            Background="{StaticResource AccentBrush}" Foreground="#102029" BorderThickness="0"
-                            Margin="12,0,0,0" Padding="18,8" MinWidth="160" FontSize="14" FontWeight="SemiBold"/>
-                    <StackPanel>
-                        <TextBlock Text="Xbox 다운로드 제한 실험 · 합산 50 Mbps" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding LimitStatus}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                   FontSize="13" Foreground="#C5D4EC"/>
-                    </StackPanel>
-                </DockPanel>
+            <Border Background="#182F35" CornerRadius="8" Padding="14,9" Margin="0,0,0,8">
+                <StackPanel>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <TextBlock Text="↓ 다운로드" VerticalAlignment="Center"/>
+                            <TextBox Text="{Binding DownLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="DownLimit" Width="68" Padding="5" Margin="8,0,12,0"/>
+                            <TextBlock Text="↑ 업로드" VerticalAlignment="Center"/>
+                            <TextBox Text="{Binding UpLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="UpLimit" Width="68" Padding="5" Margin="8,0"/>
+                            <TextBlock Text="Mbps" VerticalAlignment="Center"/>
+                            <Button Content="제한 적용" Command="{Binding ApplyCommand}" AutomationProperties.AutomationId="ApplyLimit"
+                                    Background="{StaticResource AccentBrush}" Foreground="#102029" BorderThickness="0"
+                                    Padding="16,6" Margin="16,0,0,0" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding TargetLabel}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding LimitStatus}" Margin="0,5,0,0" TextWrapping="Wrap" Foreground="#C5D4EC"/>
+                    <ScrollViewer MaxHeight="92" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Rules}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,6,0,0">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <Button Content="편집" Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="10,3"/>
+                                            <Button Content="해제" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Padding="10,3" Margin="6,0,0,0"/>
+                                        </StackPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" VerticalAlignment="Center" Margin="10,0" Foreground="{StaticResource AccentBrush}"/>
+                                        <TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
             </Border>
             <TextBlock Text="프로세스별 실시간 트래픽 · 전체 어댑터" FontWeight="SemiBold" FontSize="19"/>
             <TextBlock Text="{Binding Message}" Margin="0,6,0,0" FontSize="14" TextWrapping="Wrap">
@@ -100,6 +121,15 @@
                 <DataGridTextColumn Header="PID" Width="110" Binding="{Binding Pid}"/>
                 <DataGridTextColumn Header="다운로드 (Mbps)" Width="*" Binding="{Binding DownloadMbps, StringFormat=N2}"/>
                 <DataGridTextColumn Header="업로드 (Mbps)" Width="*" Binding="{Binding UploadMbps, StringFormat=N2}"/>
+                <DataGridTemplateColumn Header="제한" Width="90">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Button Content="선택" Padding="6,2" AutomationProperties.AutomationId="SelectTarget"
+                                    Command="{Binding DataContext.SelectTargetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
             </DataGrid.Columns>
         </DataGrid>
         <TextBlock Grid.Row="4" Foreground="#A8B9D0" Margin="0,14,0,0" TextWrapping="Wrap"

@@ -17,8 +17,17 @@ try {
     if (!$combo) { throw 'Missing adapter selector' }
     $button = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
         [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'XboxLimit'))
-    if (!$button -or !$button.Current.IsEnabled) { throw 'Missing Xbox limit control' }
+            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'ApplyLimit'))
+    if (!$button -or !$button.Current.IsEnabled) { throw 'Missing process limit control' }
+    foreach ($field in @('DownLimit', 'UpLimit')) {
+        $inputField = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+            [System.Windows.Automation.PropertyCondition]::new(
+                [System.Windows.Automation.AutomationElement]::AutomationIdProperty, $field))
+        $value = $inputField.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+        $value.SetValue('12.5')
+        if ($value.Current.Value -ne '12.5') { throw "Cannot edit $field" }
+    }
+    Write-Output 'Verified editable download and upload limits.'
     $seen = $false
     for ($i = 0; $i -lt 25; $i++) {
         # Download a small, public NuGet metadata document inside this process.

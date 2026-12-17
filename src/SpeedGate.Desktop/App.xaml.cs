@@ -13,14 +13,15 @@ public partial class App : Application
     {
         base.OnStartup(e);
         var window = new MainWindow();
-        bool ConfirmLimit() => MessageBox.Show(window,
+        bool ConfirmLimit(string label) => MessageBox.Show(window,
             "관리자 권한이 필요합니다. 확인하면 WinDivert 2.2.2 드라이버를 설치·로드할 수 있습니다.\n\n" +
-            "GamingServicesNet의 TCP 80/443 수신 연결을 합산해 50 Mbps로 제한합니다. " +
-            "같은 서비스의 다른 다운로드도 영향을 받으며 UDP는 제외됩니다.\n\n" +
+            $"{label} Mbps\n선택한 PID의 TCP 연결을 방향별로 합산합니다. " +
+            "같은 PID의 다른 전송도 영향을 받으며 UDP·QUIC은 제외됩니다.\n\n" +
             "해제하거나 앱을 종료하면 제한이 끝납니다. 드라이버는 재부팅까지 남을 수 있습니다. 계속할까요?",
-            "Xbox 다운로드 제한 실험", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+            "프로세스별 TCP 제한", MessageBoxButton.YesNo, MessageBoxImage.Warning,
             MessageBoxResult.No) == MessageBoxResult.Yes;
-        var model = new MainViewModel(ConfirmLimit, (progress, cancel) => _worker!.LimitXboxAsync(progress, cancel));
+        var model = new MainViewModel(ConfirmLimit, (target, rates, progress, cancel) =>
+            _worker!.LimitAsync(target, rates, progress, cancel));
         window.DataContext = model;
         _worker = new TrafficWorker(snapshot => Dispatcher.InvokeAsync(() => model.Update(snapshot)));
         _worker.StartAsync(CancellationToken.None).GetAwaiter().GetResult();

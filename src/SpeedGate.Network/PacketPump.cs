@@ -5,9 +5,9 @@ using SpeedGate.Core;
 
 namespace SpeedGate.Network;
 
-internal sealed class DownloadPump
+internal sealed class PacketPump(decimal mbps = 50)
 {
-    private readonly DownloadBudget _budget = new();
+    private readonly RateBudget _budget = new(mbps);
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private long _bytes;
 

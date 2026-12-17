@@ -9,18 +9,18 @@ namespace SpeedGate.Network;
 
 internal sealed record TcpFlow(IPAddress Local, ushort LocalPort, IPAddress Remote, ushort RemotePort)
 {
-    internal string Match
+    internal string Match => Tuple(false);
+
+    internal string Tuple(bool upload)
     {
-        get
-        {
-            var family = Local.AddressFamily == AddressFamily.InterNetwork ? "ip" : "ipv6";
-            return $"({family}.DstAddr == {Local} and {family}.SrcAddr == {Remote} and " +
-                $"tcp.DstPort == {LocalPort} and tcp.SrcPort == {RemotePort})";
-        }
+        var family = Local.AddressFamily == AddressFamily.InterNetwork ? "ip" : "ipv6";
+        var (src, dst) = upload ? ("Dst", "Src") : ("Src", "Dst");
+        return $"({family}.{dst}Addr == {Local} and {family}.{src}Addr == {Remote} and " +
+            $"tcp.{dst}Port == {LocalPort} and tcp.{src}Port == {RemotePort})";
     }
 }
 
-internal static class XboxConnections
+internal static class TcpConnections
 {
     private const int Established = 5;
     private const int OwnerPidAll = 5;
@@ -145,7 +145,7 @@ internal static class XboxConnections
         var remote = new IPAddress(ipv6 ? row[24..40] : row[12..16]);
         ushort source = BinaryPrimitives.ReadUInt16BigEndian(row[(ipv6 ? 20 : 8)..]);
         ushort destination = BinaryPrimitives.ReadUInt16BigEndian(row[(ipv6 ? 44 : 16)..]);
-        if (source == 0 || destination is not (80 or 443) || IPAddress.IsLoopback(remote) ||
+        if (source == 0 || destination == 0 || IPAddress.IsLoopback(remote) ||
             IPAddress.IsLoopback(local) || local.Equals(remote) || remote.IsIPv6LinkLocal ||
             local.IsIPv6LinkLocal || local.Equals(IPAddress.Any) || local.Equals(IPAddress.IPv6Any) ||
             remote.Equals(IPAddress.Any) || remote.Equals(IPAddress.IPv6Any))

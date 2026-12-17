@@ -1,4 +1,4 @@
-name: Phase 3 Windows verification
+name: Phase 4 Windows verification
 on:
   workflow_dispatch:
 
@@ -9,6 +9,8 @@ jobs:
   verify:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
+    permissions:
+      contents: write
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -26,7 +28,7 @@ jobs:
           if ($signature.Status -ne 'Valid') { throw "Driver signature: $($signature.Status)" }
           if ((Get-FileHash "$dir/WinDivert64.sys").Hash -ne '8DA085332782708D8767BCACE5327A6EC7283C17CFB85E40B03CD2323A90DDC2') { throw 'Driver hash mismatch' }
           if ((Get-FileHash "$dir/WinDivert.dll").Hash -ne 'C1E060EE19444A259B2162F8AF0F3FE8C4428A1C6F694DCE20DE194AC8D7D9A2') { throw 'DLL hash mismatch' }
-      - name: Verify two isolated local TCP streams on Windows
+      - name: Verify concurrent TCP download and upload on Windows
         env:
           SPEEDGATE_TEST_DRIVER: '1'
         run: dotnet test tests/SpeedGate.Network.Tests -c Release --no-build --filter Category=Driver --logger "console;verbosity=detailed"
@@ -34,7 +36,8 @@ jobs:
       - name: Verify standalone EXE and live PID
         shell: powershell
         run: |
-          $file = 'artifacts/win-x64/SpeedGate.exe'
+          $file = 'artifacts/win-x64/SpeedGate-v0.4.0-win-x64.exe'
+          Move-Item artifacts/win-x64/SpeedGate.exe $file
           $expected = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
           $version = (Get-Item $file).VersionInfo.ProductVersion
           if ($version.Split('+')[0] -ne $expected) { throw "Unexpected version $version" }
@@ -43,3 +46,11 @@ jobs:
           ./tools/Test-Desktop.ps1 -File $file
           ./tools/Test-AdapterPreference.ps1 -File $file
           (Get-FileHash $file).Hash
+      - name: Attach verified executable to v0.4.0 draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json |
+            Where-Object { $_.draft -and $_.tag_name -eq 'v0.4.0' -and $_.target_commitish -eq $env:GITHUB_SHA }
+          if (!$release) { throw 'Missing draft for this exact commit' }
+          gh release upload v0.4.0 artifacts/win-x64/SpeedGate-v0.4.0-win-x64.exe
