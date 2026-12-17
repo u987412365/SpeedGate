@@ -4,6 +4,8 @@
 
 ## 완료 및 진행 중
 
+- [v0.3.0 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.3.0)에 검증한 커밋 `536c276`의 Windows x64 단일 EXE를 게시했다. 러너와 GitHub 자산의 SHA-256은 `263a723a4af323d9bba7ecf5884dcf80cbacba0c3e21a92451446b9862b26b5d`로 일치한다. 앱은 미서명이다. 배포 후 수동 검증 워크플로에서 업로드 단계와 쓰기 권한을 제거했다.
+
 - v0.2.2 사용자 시험에서 이더넷 2가 유지됐으며 GamingServicesNet이 약 90~94 Mbps를 사용했다. Phase 3에서 서비스 소유 TCP 다운로드 연결을 합산하는 50 Mbps 기술 검증 기능을 구현했다. 실제 Xbox 제한·해제와 비정상 종료 복구는 아직 검증하지 않았다.
 
 - [v0.2.2 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.2.2)에 단일 EXE를 게시하고 SHA-256 일치를 확인했다.
@@ -25,6 +27,8 @@
 | --- | --- | --- |
 | Debian 13 x64, SDK 10.0.405 | PASS | NuGet 복원, 전체 Debug 및 Release 빌드, 각각 경고 0 오류 0 |
 | 클라우드 Release 테스트 | PASS | Core 19건, Network 31건, Windows 전용 드라이버 시험 1건 제외 |
+| [v0.3.0 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50147543964) | PASS | Release 빌드 및 일반 테스트 |
+| [v0.3.0 Windows 검증](https://github.com/u987412365/SpeedGate/actions/runs/50147542117) | PASS | 일반 50건과 별도 WinDivert 통합 시험 1건 통과. 루프백 TCP 2개 합산 50.06 Mbps. 드라이버 서명, EXE 버전 및 실행, 실시간 PID, 종료와 ETW 정리, 어댑터 선택 복원 확인 |
 | [v0.2.2 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50144775748) | PASS | 빌드, 테스트 41건, TRX 저장 |
 | [v0.2.2 실행 시험](https://github.com/u987412365/SpeedGate/actions/runs/50144776201) | PASS | 버전, 단일 EXE 실행, 실시간 PID, 정상 종료, ETW 정리, 수동 선택 복원 및 자동 초기화 |
 | [v0.2.1 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50141850529) | PASS | 빌드, 테스트, TRX 저장 |
@@ -34,7 +38,7 @@
 | Phase 1 클라우드 Worker | PASS | Generic Host 시작 및 종료 신호 처리, 종료 코드 0 |
 | 프로젝트 참조 및 CI 정적 검토 | PASS | 순환 참조 없음, YAML 구문과 트리거, 권한, 실행 환경 확인 |
 | Linux에서 WPF 실행 | BLOCKED | WindowsDesktop 런타임 필요 |
-| Windows 10/11 x64 로컬 | NOT TESTED | 사용자 PC 배율, 일반 권한 대체 동작, 장시간 속도 정확도와 Xbox 식별 미확인 |
+| v0.3.0 Windows 10/11 x64 로컬 | NOT TESTED | 사용자 PC 배율, 일반 권한 대체 동작, 장시간 속도 정확도와 Xbox 식별 미확인 |
 | [Phase 1 Windows 빌드](https://github.com/u987412365/SpeedGate/actions/runs/50132485033) | PASS | 테스트 16건, 단일 EXE 실행과 창 제목 확인, 업로드 전후 SHA-256 일치 |
 | GitHub Actions ci.yml | PASS | [최초 main 빌드 및 테스트 성공](https://github.com/u987412365/SpeedGate/actions/runs/50133545035) |
 
@@ -42,4 +46,4 @@
 
 Linux에서 VSTest가 VSTEST_ARTIFACTS_DIRECTORY 미설정으로 사용자 전용 임시 폴더를 사용한다는 안내를 출력했다. Test SDK 18.13.0에서도 동일하며 테스트와 TRX 저장은 성공했다. Windows CI에서 재현 여부를 확인한다. 크로스 빌드는 WPF 표시나 Windows 네트워크 동작을 검증하지 않는다.
 
-[테스트 절차](docs/TESTING.md)에 따라 일반/관리자 실행, 브라우저와 Xbox 다운로드 PID를 검증한다. 강제 종료 시 ETW 세션이 남을 수 있고 공유 서비스 트래픽의 실제 요청 앱은 확정할 수 없다. Xbox 다운로드 실험 후 평균 속도와 해제 결과를 기록한다.
+[테스트 절차](docs/TESTING.md)에 따라 일반/관리자 실행, 브라우저와 Xbox 다운로드 PID를 검증한다. 강제 종료 시 ETW 세션이 남을 수 있고 공유 서비스 트래픽의 실제 요청 앱은 확정할 수 없다. 100 Mbps 회선에서 Xbox 다운로드 기준 속도를 30초간 기록한다. 제한 시작 10초 뒤부터 60초간 제한 경유 속도와 GamingServicesNet 평균을 비교하고, 해제 및 강제 종료 후 통신 복구를 확인한다.
