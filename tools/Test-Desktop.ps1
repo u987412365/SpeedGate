@@ -15,19 +15,17 @@ try {
             [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
             [System.Windows.Automation.ControlType]::ComboBox))
     if (!$combo) { throw 'Missing adapter selector' }
-    $button = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-        [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'ApplyLimit'))
-    if (!$button -or !$button.Current.IsEnabled) { throw 'Missing process limit control' }
-    foreach ($field in @('DownLimit', 'UpLimit')) {
-        $inputField = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+    foreach ($id in @('BrandIcon', 'Search', 'all', 'live', 'limited')) {
+        $control = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
             [System.Windows.Automation.PropertyCondition]::new(
-                [System.Windows.Automation.AutomationElement]::AutomationIdProperty, $field))
-        $value = $inputField.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
-        $value.SetValue('12.5')
-        if ($value.Current.Value -ne '12.5') { throw "Cannot edit $field" }
+                [System.Windows.Automation.AutomationElement]::AutomationIdProperty, $id))
+        if (!$control) { throw "Missing dashboard control $id" }
+        if ($id -eq 'Search') {
+            $value = $control.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+            $value.SetValue("$PID")
+        }
     }
-    Write-Output 'Verified editable download and upload limits.'
+    Write-Output 'Verified brand icon, filter controls and PID search.'
     $seen = $false
     for ($i = 0; $i -lt 25; $i++) {
         # Download a small, public NuGet metadata document inside this process.
@@ -36,7 +34,7 @@ try {
         $nodes = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants,
             [System.Windows.Automation.Condition]::TrueCondition)
         $names = @($nodes | ForEach-Object { $_.Current.Name })
-        if (($names -contains "$PID") -and ($names -contains (Get-Process -Id $PID).ProcessName)) {
+        if (($names -contains "$PID") -and ($names -contains ((Get-Process -Id $PID).ProcessName + ".exe"))) {
             $seen = $true
             break
         }

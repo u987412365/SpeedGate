@@ -1,0 +1,40 @@
+<Window x:Class="SpeedGate.App.Views.LimitWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="속도 제한 설정" Width="444" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource Shell}">
+    <Border Padding="25" Background="#151F2E" BorderBrush="#344357" BorderThickness="1" CornerRadius="10">
+        <StackPanel>
+            <DockPanel>
+                <Button Content="✕" IsCancel="True" DockPanel.Dock="Right" Style="{StaticResource Flat}" AutomationProperties.Name="닫기"/>
+                <TextBlock Text="속도 제한 설정" FontWeight="SemiBold" FontSize="20"/>
+            </DockPanel>
+            <DockPanel Margin="0,19">
+                <Image Source="{Binding Details.Icon}" Width="36" Height="36" Margin="0,0,12,0"/>
+                <StackPanel>
+                    <TextBlock Text="{Binding Details.Title}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Style="{StaticResource Caption}"><Run Text="{Binding File, Mode=OneWay}"/> · PID <Run Text="{Binding Pid, Mode=OneWay}"/></TextBlock>
+                </StackPanel>
+            </DockPanel>
+            <Border Height="1" Background="{StaticResource Line}"/>
+            <DockPanel Margin="0,20,0,9">
+                <CheckBox DockPanel.Dock="Right" x:Name="DownFree" Content="무제한" Foreground="{StaticResource Ink}"/>
+                <TextBlock Text="↓  다운로드  ·  Mbps" Foreground="{StaticResource Mint}"/>
+            </DockPanel>
+            <TextBox x:Name="Down" FontSize="17" AutomationProperties.AutomationId="DownLimit" AutomationProperties.Name="다운로드 Mbps" MaxLength="12"/>
+            <DockPanel Margin="0,20,0,9">
+                <CheckBox DockPanel.Dock="Right" x:Name="UpFree" Content="무제한" Foreground="{StaticResource Ink}"/>
+                <TextBlock Text="↑  업로드  ·  Mbps" Foreground="{StaticResource Purple}"/>
+            </DockPanel>
+            <TextBox x:Name="Up" FontSize="17" AutomationProperties.AutomationId="UpLimit" AutomationProperties.Name="업로드 Mbps" MaxLength="12"/>
+            <TextBlock x:Name="Help" Foreground="#BBCDE4" Margin="0,19,0,21" TextWrapping="Wrap" LineHeight="21"
+                       Text="선택한 PID의 TCP 연결을 합산해 1~1000 Mbps로 제한합니다. UDP와 QUIC은 제외됩니다."/>
+            <DockPanel LastChildFill="False">
+                <Button x:Name="Remove" Content="제한 해제" Foreground="#FF9E9E" Style="{StaticResource Flat}" Click="ReleaseLimit"/>
+                <Button x:Name="Apply" DockPanel.Dock="Right" IsDefault="True" AutomationProperties.AutomationId="ApplyLimit"
+                        Foreground="#082720" Background="{StaticResource Mint}" FontWeight="SemiBold" Padding="16,9" Click="Save"/>
+                <Button DockPanel.Dock="Right" IsCancel="True" Content="취소" Margin="0,0,10,0"/>
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</Window>

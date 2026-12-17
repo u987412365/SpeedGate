@@ -1,3 +1,4 @@
+using System.Security.Principal;
 using System.Windows;
 using SpeedGate.App.ViewModels;
 using SpeedGate.App.Views;
@@ -20,10 +21,21 @@ public partial class App : Application
             "해제하거나 앱을 종료하면 제한이 끝납니다. 드라이버는 재부팅까지 남을 수 있습니다. 계속할까요?",
             "프로세스별 TCP 제한", MessageBoxButton.YesNo, MessageBoxImage.Warning,
             MessageBoxResult.No) == MessageBoxResult.Yes;
-        var model = new MainViewModel(ConfirmLimit, (target, rates, progress, cancel) =>
+        using var identity = WindowsIdentity.GetCurrent();
+        bool admin = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+        EditorResult? Edit(ProcessRow row)
+        {
+            var dialog = new LimitWindow(row) { Owner = window };
+            return dialog.ShowDialog() == true ? dialog.Result : null;
+        }
+        var model = new MainViewModel(admin, Edit, ConfirmLimit, (target, rates, progress, cancel) =>
             _worker!.LimitAsync(target, rates, progress, cancel));
         window.DataContext = model;
-        _worker = new TrafficWorker(snapshot => Dispatcher.InvokeAsync(() => model.Update(snapshot)));
+        _worker = new TrafficWorker(snapshot =>
+        {
+            var details = snapshot.Processes.Select(ProcessDetails.Read).ToArray();
+            Dispatcher.InvokeAsync(() => model.Update(snapshot, details));
+        });
         _worker.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
         _ = WatchWorkerAsync(_worker, model);
         window.Show();
@@ -40,7 +52,7 @@ public partial class App : Application
         }
         catch (Exception)
         {
-            model.Update(new(DateTime.Now, [], [], "측정이 중단됐습니다. 앱을 다시 실행하세요."));
+            model.Update(new(DateTime.Now, [], [], "측정이 중단됐습니다. 앱을 다시 실행하세요."), []);
         }
     }
 

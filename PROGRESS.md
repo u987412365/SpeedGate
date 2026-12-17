@@ -1,8 +1,11 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-18 (KST) · Phase 4 / 10 · v0.4.0 게시 완료
+마지막 업데이트 2026-12-18 (KST) · Phase 5 / 10 · v0.5.0 검증 중
 
 ## 완료 및 진행 중
+
+- Phase 5에서 승인된 시안 및 앱 아이콘을 저장하고 WPF 대시보드, 검색·정렬·필터, 단위 선택, 제한 설정 창과 대상 확인을 구현했다.
+- v0.4.0은 사용자 PC에서 동작을 확인했다. 실제 Xbox 트래픽을 담당하는 gamingservicesnet과 보호 대상 gamingservices의 구분을 개선했다.
 
 - [v0.4.0](https://github.com/u987412365/SpeedGate/releases/tag/v0.4.0)에 커밋 `9d5d84f`의 Windows x64 미서명 단일 EXE를 게시했다. 러너와 자산의 SHA-256은 `17824b945d5935f363b1a3ead7f7d885beb43a1615879b1dd366d8b4b5c89c04`로 일치한다. 임시 업로드 단계와 쓰기 권한은 제거했다.
 
@@ -37,6 +40,7 @@
 | 환경 및 항목 | 상태 | 결과 |
 | --- | --- | --- |
 | [v0.4.0 CI](https://github.com/u987412365/SpeedGate/actions/runs/50169690036) 및 [Windows 실행 시험](https://github.com/u987412365/SpeedGate/actions/runs/50169691687) | PASS | 일반 67건, 드라이버 통합 1건. 루프백 동시 전송 50/10 설정에서 49.98/8.78 Mbps. EXE 버전, 입력란 편집, PID, 정상 종료와 ETW 정리, 어댑터 복원 확인 |
+| v0.5.0 Linux | PASS | Debug 및 Release 빌드, Core 34건과 Network 39건 통과 |
 | v0.4.0 Linux | PASS | Debug 및 Release 빌드 및 Core 28건, Network 39건 통과 |
 | v0.4.0 사용자 PC | NOT TESTED | 여러 실제 앱, 장시간 부하, 강제 종료 후 복구 |
 | v0.3.1 Linux SDK 10.0.405 | PASS | Release 빌드 경고·오류 0, Core 19건과 Network 36건 통과, win-x64 단일 EXE 생성 |

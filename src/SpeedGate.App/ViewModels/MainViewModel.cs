@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -29,85 +28,149 @@ public sealed partial class ActiveRule(ProcessRate target, RateLimits limits) : 
     }
 }
 
+public sealed record ProcessRow(ProcessRate Process, ProcessDetails Details, ActiveRule? Rule, string Unit, bool Admin)
+{
+    public int Pid => Process.Pid;
+    public string File => Process.Name == "식별 불가" ? "—" : Process.Name + ".exe";
+    public string Down => DisplayRate.Format(Process.DownloadMbps, Unit, true);
+    public string Up => DisplayRate.Format(Process.UploadMbps, Unit, true);
+    public bool Active => Rule != null;
+    public bool CanEdit => Active || (Admin && Process.CanLimit);
+    public string Action => Active ? "편집" : CanEdit ? "제한 설정" : "제한 불가";
+    public string Hint => Rule?.Status ?? (!Admin ? "관리자 권한이 필요합니다." :
+        !Process.CanLimit ? "보호된 프로세스이거나 대상을 확인할 수 없습니다." : "TCP 속도 제한 설정");
+    public string Limit
+    {
+        get
+        {
+            if (Rule == null)
+            {
+                return Process.CanLimit ? "무제한" : "—";
+            }
+            string Part(decimal rate, string arrow) => rate == 0 ? "" :
+                arrow + DisplayRate.Convert(rate, Unit).ToString("0.###", CultureInfo.InvariantCulture) + " ";
+            return Part(Rule.Limits.Download, "↓") + Part(Rule.Limits.Upload, "↑") + Unit;
+        }
+    }
+}
+
+public sealed record EditorResult(RateLimits? Limits);
+
 public sealed partial class MainViewModel(
-    Func<string, bool> confirm,
+    bool admin, Func<ProcessRow, EditorResult?> edit, Func<string, bool> confirm,
     Func<ProcessRate, Func<RateLimits>, IProgress<string>, CancellationToken, Task<string>> limit) : ObservableObject
 {
-    public string VersionLabel => $"v{typeof(MainViewModel).Assembly.GetName().Version!.ToString(3)}  ·  Phase 4";
-    public ObservableCollection<ActiveRule> Rules { get; } = [];
-    private ProcessRate? _target;
+    public string VersionLabel => $"v{typeof(MainViewModel).Assembly.GetName().Version!.ToString(3)}";
+    public string Privilege => admin ? "관리자 권한" : "일반 권한";
+    private readonly List<ActiveRule> _rules = [];
+    private readonly Dictionary<int, (ProcessRate Rate, ProcessDetails Details)> _recent = [];
+    private readonly TrafficHistory _history = new();
+    private DateTime _time;
+    private string _sort = "down";
+    private bool _descending = true;
 
-    [ObservableProperty]
-    private string _targetLabel = "아래 표에서 선택";
+    [ObservableProperty] private string _limitStatus = "";
+    [ObservableProperty] private string _search = "";
+    [ObservableProperty] private string _unit = "Mbps";
+    [ObservableProperty] private string _filter = "all";
+    [ObservableProperty] private string _allText = "전체";
+    [ObservableProperty] private string _liveText = "통신 중";
+    [ObservableProperty] private string _limitedText = "제한 중";
+    [ObservableProperty] private string _summary = "측정 준비 중";
+    [ObservableProperty] private string _downHeader = "다운로드 (Mbps) ↓";
+    [ObservableProperty] private string _upHeader = "업로드 (Mbps)";
+    [ObservableProperty] private string _download = "—";
+    [ObservableProperty] private string _upload = "—";
+    [ObservableProperty] private string _peakDown = "—";
+    [ObservableProperty] private string _peakUp = "—";
+    [ObservableProperty] private RatePoint[] _historyPoints = [];
+    [ObservableProperty] private string _status = "측정 준비 중";
+    [ObservableProperty] private string _message = "약 3초 후 첫 측정값이 표시됩니다.";
+    [ObservableProperty] private ProcessRow[] _rows = [];
 
-    [ObservableProperty]
-    private string _downLimit = "50";
-
-    [ObservableProperty]
-    private string _upLimit = "0";
-
-    [ObservableProperty]
-    private string _limitStatus = "TCP만 적용 · 1~1000 Mbps · 0은 해당 방향 무제한 · 최대 4개 PID";
-
-    [RelayCommand]
-    private void SelectTarget(ProcessRate row)
+    public string[] Units { get; } = ["Mbps", "MB/s", "Kbps"];
+    partial void OnSearchChanged(string value) => Refresh();
+    partial void OnFilterChanged(string value) => Refresh();
+    partial void OnUnitChanged(string value)
     {
-        var rule = Rules.FirstOrDefault(r => r.Target.Pid == row.Pid);
-        _target = rule?.Target ?? row;
-        TargetLabel = $"{_target.Name} ({_target.Pid})";
-        DownLimit = (rule?.Limits.Download ?? 50).ToString(CultureInfo.InvariantCulture);
-        UpLimit = (rule?.Limits.Upload ?? 0).ToString(CultureInfo.InvariantCulture);
-        LimitStatus = "TCP 합산 · 1~1000 Mbps · 0은 해당 방향 무제한 · 적용 시 기존 값 변경";
+        UpdateAdapter();
+        Refresh();
     }
 
     [RelayCommand]
-    private void Edit(ActiveRule rule) => SelectTarget(rule.Target);
+    private void Show(string group) => Filter = group;
 
     [RelayCommand]
-    private void Remove(ActiveRule rule)
+    private void Sort(string column)
     {
-        rule.Status = "해제 중…";
-        rule.Stop.Cancel();
+        _descending = column != _sort || !_descending;
+        _sort = column;
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        var rows = _recent.Values.Select(item => new ProcessRow(item.Rate, item.Details,
+            _rules.Find(r => r.Target.Pid == item.Rate.Pid), Unit, admin)).ToArray();
+        static bool Live(ProcessRow row) => row.Process.DownloadMbps > 0 || row.Process.UploadMbps > 0;
+        AllText = $"전체  {rows.Length}";
+        LiveText = $"통신 중  {rows.Count(Live)}";
+        LimitedText = $"제한 중  {_rules.Count}";
+        Summary = $"TCP 제한 {_rules.Count} / 4   ·   전체 어댑터   ·   {_time:HH:mm:ss} 기준";
+        string arrow = _descending ? " ↓" : " ↑";
+        DownHeader = $"다운로드 ({Unit})" + (_sort == "down" ? arrow : "");
+        UpHeader = $"업로드 ({Unit})" + (_sort == "up" ? arrow : "");
+        string query = Search.Trim();
+        bool Match(string value) => value.Contains(query, StringComparison.OrdinalIgnoreCase);
+        Rows = rows.Where(r => (Filter == "all" || (Filter == "live" ? Live(r) : r.Active)) &&
+                (Match(r.File) || Match(r.Details.Title) || Match(r.Pid.ToString())))
+            .OrderBy(r => (_descending ? -1 : 1) * (_sort == "down" ? r.Process.DownloadMbps : r.Process.UploadMbps))
+            .ThenBy(r => r.Pid).ToArray();
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task ApplyAsync()
+    private async Task ConfigureAsync(ProcessRow row)
     {
-        var target = _target;
-        if (target == null || target.Name == "식별 불가")
+        if (!row.CanEdit || edit(row) is not { } result)
         {
-            LimitStatus = "표에서 이름을 확인할 수 있는 프로세스를 선택하세요.";
             return;
         }
-        var rates = RateLimits.Parse(DownLimit, UpLimit);
-        if (rates == null)
+        var target = row.Process;
+        if (row.Rule is { } current)
         {
-            LimitStatus = "각 방향에 1~1000 Mbps 또는 0(무제한)을 입력하세요. 두 방향 모두 0이면 해제를 사용하세요.";
-            return;
-        }
-        var current = Rules.FirstOrDefault(r => r.Target.Pid == target.Pid);
-        if (current != null)
-        {
-            if (!current.Stop.IsCancellationRequested && current.Limits != rates)
+            if (!_rules.Contains(current) || current.Stop.IsCancellationRequested)
             {
-                current.Change(rates);
-                LimitStatus = "변경을 요청했습니다. 아래 규칙의 상태를 확인하세요.";
+                LimitStatus = "대상 제한이 이미 종료됐습니다.";
+                return;
             }
+            if (result.Limits == null)
+            {
+                current.Status = "해제 중…";
+                current.Stop.Cancel();
+            }
+            else if (current.Limits != result.Limits)
+            {
+                current.Change(result.Limits);
+                LimitStatus = "변경을 요청했습니다.";
+            }
+            Refresh();
             return;
         }
-        if (Rules.Count >= 4)
+        if (result.Limits == null || _rules.Count >= 4 || _rules.Any(r => r.Target.Pid == target.Pid))
         {
-            LimitStatus = "동시에 최대 4개 PID까지 적용할 수 있습니다.";
+            LimitStatus = "서로 다른 PID를 최대 4개까지 제한할 수 있습니다.";
             return;
         }
-        var rule = new ActiveRule(target, rates);
+        var rule = new ActiveRule(target, result.Limits);
         using var cancel = rule.Stop;
         if (!confirm(rule.Label))
         {
             return;
         }
-        Rules.Add(rule);
-        LimitStatus = "TCP 경유 평균 · — 표시는 무제한 · 변경하려면 해당 규칙의 편집을 누르세요.";
+        _rules.Add(rule);
+        _recent.TryAdd(target.Pid, (target with { DownloadMbps = 0, UploadMbps = 0 }, row.Details));
+        LimitStatus = "";
+        Refresh();
         var progress = new Progress<string>(text =>
         {
             if (!cancel.IsCancellationRequested)
@@ -126,24 +189,10 @@ public sealed partial class MainViewModel(
         }
         finally
         {
-            Rules.Remove(rule);
+            _rules.Remove(rule);
+            Refresh();
         }
     }
-
-    [ObservableProperty]
-    private string _download = "—";
-
-    [ObservableProperty]
-    private string _upload = "—";
-
-    [ObservableProperty]
-    private string _status = "측정 준비 중";
-
-    [ObservableProperty]
-    private string _message = "측정 구간을 맞추고 있습니다. 약 3초 후 첫 결과가 표시됩니다.";
-
-    [ObservableProperty]
-    private IReadOnlyList<ProcessRate> _rows = [];
 
     private static readonly AdapterOption Automatic = new(null, "자동 (인터넷 연결 우선)");
     private IReadOnlyList<AdapterRate> _rates = [];
@@ -179,8 +228,11 @@ public sealed partial class MainViewModel(
     {
         var chosen = _rates.FirstOrDefault(a => a.Id == _preferredId);
         var adapter = chosen ?? _rates.FirstOrDefault();
-        Download = FormatRate(adapter?.DownloadMbps);
-        Upload = FormatRate(adapter?.UploadMbps);
+        HistoryPoints = _history.Add(adapter?.Id, new RatePoint(_time, adapter?.DownloadMbps ?? 0, adapter?.UploadMbps ?? 0));
+        Download = DisplayRate.Format(adapter?.DownloadMbps, Unit);
+        Upload = DisplayRate.Format(adapter?.UploadMbps, Unit);
+        PeakDown = "최대 " + DisplayRate.Format(HistoryPoints.Max(p => (decimal?)p.Down), Unit) + " " + Unit;
+        PeakUp = "최대 " + DisplayRate.Format(HistoryPoints.Max(p => (decimal?)p.Up), Unit) + " " + Unit;
         CurrentAdapter = adapter is null ? "연결된 어댑터 없음"
             : _preferredId != null && chosen is null ? $"임시 자동 선택 · {adapter.Name}"
             : adapter.Name;
@@ -190,8 +242,9 @@ public sealed partial class MainViewModel(
         }
     }
 
-    public void Update(TrafficSnapshot snapshot)
+    public void Update(TrafficSnapshot snapshot, ProcessDetails[] details)
     {
+        _time = snapshot.SampleTime;
         _rates = snapshot.Adapters;
         var options = _rates.OrderBy(a => a.Name, StringComparer.Ordinal)
             .Select(a => new AdapterOption(a.Id, a.Name)).Prepend(Automatic).ToList();
@@ -215,18 +268,24 @@ public sealed partial class MainViewModel(
             }
         }
         UpdateAdapter();
-        Rows = snapshot.Processes;
-        Status = $"{snapshot.SampleTime:HH:mm:ss} 기준  ·  활성 PID {Rows.Count}개";
+        // 최근 15초 내 통신한 PID와 적용 중인 규칙은 유휴 상태에서도 유지한다.
+        foreach (var (pid, item) in _recent.ToArray())
+        {
+            if (_time - item.Rate.Observed > TimeSpan.FromSeconds(15) && !_rules.Any(r => r.Target.Pid == pid))
+            {
+                _recent.Remove(pid);
+                continue;
+            }
+            _recent[pid] = (item.Rate with { DownloadMbps = 0, UploadMbps = 0 }, item.Details);
+        }
+        for (int i = 0; i < snapshot.Processes.Count; i++)
+        {
+            var rate = snapshot.Processes[i];
+            _recent[rate.Pid] = (rate, details[i]);
+        }
+        Status = snapshot.Warning == null ? "모니터링 중" : "측정 확인 필요";
         HasWarning = snapshot.Warning != null;
-        Message = snapshot.Warning ?? (Rows.Count == 0
-            ? "측정 중 · 이 구간에 송수신한 프로세스가 없습니다."
-            : "측정 중 · TCP 및 UDP 송수신량이 큰 순서로 표시합니다.");
+        Message = snapshot.Warning ?? "";
+        Refresh();
     }
-
-    private static string FormatRate(decimal? rate) => rate switch
-    {
-        null => "—",
-        > 0 and < 0.01m => "< 0.01",
-        _ => rate.Value.ToString("N2")
-    };
 }

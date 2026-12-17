@@ -31,6 +31,33 @@ public static class ProcessLimiter
         !string.IsNullOrWhiteSpace(name) && name != "식별 불가" &&
         name.ToLowerInvariant() is not ("svchost" or "system" or "winlogon" or "csrss" or "speedgate" or "dwm");
 
+    private static Process? OpenTarget(int pid, bool xbox) =>
+        xbox ? TcpConnections.FindService() : Process.GetProcessById(pid);
+
+    private static bool Matches(Process? target, int pid, string name, DateTime observed, bool xbox)
+    {
+        using var own = Process.GetCurrentProcess();
+        return target != null && target.Id == pid && !target.HasExited &&
+            target.ProcessName.Equals(name, StringComparison.OrdinalIgnoreCase) &&
+            target.StartTime.ToUniversalTime() <= observed.ToUniversalTime() &&
+            (xbox || Eligible(pid, name, target.SessionId, own.SessionId));
+    }
+
+    public static bool CanLimit(int pid, string name, DateTime observed)
+    {
+        try
+        {
+            bool xbox = name.Equals("gamingservicesnet", StringComparison.OrdinalIgnoreCase);
+            using var target = OpenTarget(pid, xbox);
+            return Matches(target, pid, name, observed, xbox);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception
+            or NotSupportedException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     public static async Task<string> RunAsync(int pid, string name, DateTime observed,
         Func<RateLimits> readLimits, Action<string> report, CancellationToken stop)
     {
@@ -42,12 +69,8 @@ public static class ProcessLimiter
                 return "제한하려면 앱을 닫고 관리자 권한으로 다시 실행하세요.";
             }
             bool xbox = name.Equals("gamingservicesnet", StringComparison.OrdinalIgnoreCase);
-            using var own = Process.GetCurrentProcess();
-            using var target = xbox ? TcpConnections.FindService() : Process.GetProcessById(pid);
-            if (target == null || target.Id != pid || target.HasExited ||
-                !target.ProcessName.Equals(name, StringComparison.OrdinalIgnoreCase) ||
-                target.StartTime.ToUniversalTime() > observed.ToUniversalTime() ||
-                (!xbox && !Eligible(pid, name, target.SessionId, own.SessionId)))
+            using var target = OpenTarget(pid, xbox);
+            if (target == null || !Matches(target, pid, name, observed, xbox))
             {
                 return "제한 불가 · 보호된 프로세스이거나 대상이 변경됐습니다.";
             }
