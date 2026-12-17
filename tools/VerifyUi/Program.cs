@@ -1,3 +1,5 @@
+using System.IO;
+using System.Reflection.PortableExecutable;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -7,9 +9,36 @@ using SpeedGate.Contracts;
 
 internal static class Program
 {
-    [STAThread]
-    private static void Main()
+    private static void VerifyIcon(string exe)
     {
+        using var stream = File.OpenRead(exe);
+        using var pe = new PEReader(stream);
+        var directory = pe.PEHeaders.PEHeader!.ResourceTableDirectory;
+        var resources = pe.GetSectionData(directory.RelativeVirtualAddress).GetContent(0, directory.Size).AsSpan();
+        var ico = File.ReadAllBytes("assets/SpeedGate.ico");
+        int count = BitConverter.ToUInt16(ico, 4);
+        if (count == 0) throw new InvalidDataException("Empty ICO");
+        for (int i = 0; i < count; i++)
+        {
+            int entry = 6 + i * 16;
+            int size = BitConverter.ToInt32(ico, entry + 8);
+            int offset = BitConverter.ToInt32(ico, entry + 12);
+            if (resources.IndexOf(ico.AsSpan(offset, size)) < 0)
+            {
+                throw new InvalidDataException($"Missing ICO frame {i}");
+            }
+        }
+        Console.WriteLine($"Verified all {count} original ICO frames in EXE resources.");
+    }
+
+    [STAThread]
+    private static void Main(string[] args)
+    {
+        if (args.Length == 1)
+        {
+            VerifyIcon(args[0]);
+            return;
+        }
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.Resources = new ResourceDictionary
         {
@@ -25,6 +54,7 @@ internal static class Program
         model.Update(new(time, [new("test", "Test", 11, 11)], rates, null),
             [new("First", null), new("Second", null)]);
         window.UpdateLayout();
+        if (((Image)window.FindName("Brand")).Source == null) throw new Exception("Missing brand image");
         var table = (DataGrid)window.FindName("Table");
         if (table.Items.Count != 2 || model.Rows[1].CanEdit || !model.Rows[0].CanEdit)
         {

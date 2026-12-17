@@ -41,11 +41,8 @@ jobs:
           if ($version.Split('+')[0] -ne $expected) { throw "Unexpected version $version" }
           Write-Output "Verified product version $version"
           if (@(Get-ChildItem artifacts/win-x64 -File -Recurse).Count -ne 1) { throw 'Extra files' }
-          Add-Type -AssemblyName System.Drawing
-          $actual = [Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path $file).Path).ToBitmap()
-          $expectedIcon = [Drawing.Icon]::new((Resolve-Path 'assets/SpeedGate.ico').Path, $actual.Width, $actual.Height).ToBitmap()
-          if ($actual.GetPixel(8,8).ToArgb() -ne $expectedIcon.GetPixel(8,8).ToArgb()) { throw 'EXE icon mismatch' }
-          Write-Output 'Verified embedded EXE icon sample.'
+          dotnet run --project tools/VerifyUi -c Release --no-build -- $file
+          if ($LASTEXITCODE -ne 0) { throw 'Icon resource verification failed' }
           ./tools/Test-Desktop.ps1 -File $file
           ./tools/Test-AdapterPreference.ps1 -File $file
           (Get-FileHash $file).Hash

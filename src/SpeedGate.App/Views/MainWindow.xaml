@@ -65,7 +65,7 @@
                     <TextBlock Text="{Binding Privilege}" VerticalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <Image Source="/SpeedGate.App;component/Resources/SpeedGate.png" Width="32" Height="32"
+                    <Image x:Name="Brand" Source="/SpeedGate.App;component/Resources/SpeedGate.png" Width="32" Height="32"
                            AutomationProperties.AutomationId="BrandIcon" AutomationProperties.Name="SpeedGate 아이콘" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <TextBlock Text="SpeedGate" FontWeight="Bold" FontSize="21" VerticalAlignment="Center" Margin="9,0,10,0"/>
                     <TextBlock Text="{Binding VersionLabel}" Style="{StaticResource Caption}"/>
