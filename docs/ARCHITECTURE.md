@@ -1,6 +1,6 @@
 # SpeedGate 구조
 
-## Phase 2 구현
+## Phase 3 구현
 
 실선은 현재 프로젝트 참조이며 점선은 향후 런타임 통신이다. 솔루션의 src 아래에 제품 프로젝트 6개, tests 아래에 테스트 프로젝트 2개가 있다.
 
@@ -16,7 +16,7 @@ flowchart LR
     CT[Core.Tests] --> Core
     NT[Network.Tests] --> Network
     App -. Named Pipe 계획 .-> Service
-    Network -. 향후 연동 .-> WinDivert
+    Network --> WinDivert
 ```
 
 - Desktop은 실행 진입점이다. Worker와 WPF를 같은 프로세스에서 시작해 별도 설치를 피한다. Service가 Network를 소유하고 App은 Contracts의 스냅샷만 전달받는다. 독립 Windows Service 및 Named Pipe는 향후 단계다.
@@ -30,6 +30,12 @@ flowchart LR
 `SpeedConverter.Convert(value, from, to)`는 초당 비트 수를 기준으로 bps, Kbps, Mbps, Gbps, B/s, KB/s, MB/s, GB/s를 변환한다. SI 접두사는 단계마다 1000배이고 1 B는 8 bit다. 예를 들어 50 Mbps를 8로 나누면 6.25 MB/s다.
 
 입력과 결과는 decimal이다. NaN과 무한대는 형식상 허용되지 않는다. 음수와 정의되지 않은 열거 값은 ArgumentOutOfRangeException으로 거부한다. 0에도 단위를 검증한다. 큰 계수를 작은 계수로 먼저 나누므로 중간 bps 값이 범위를 초과하는 문제를 피한다. 별도 표시용 반올림 없이 decimal 연산의 정밀도를 따르며 표현 한계보다 작은 값은 0으로 반올림될 수 있다. 결과 범위 초과 시 OverflowException을 전달한다.
+
+### Xbox 제어 경로
+
+Desktop은 확인 창과 Worker 호출을 ViewModel에 전달한다. Worker는 모니터링과 독립된 취소 토큰으로 제한기를 관리한다. 기본값은 항상 꺼짐이다. Windows 서비스 관리자에서 GamingServicesNet의 실행 상태와 PID를 확인하고 프로세스 이름 및 시작 시간을 검증한다. 약 300ms마다 IPv4/IPv6 TCP 소유 테이블을 조회한다. 대상 PID의 ESTABLISHED 상태인 원격 80/443 연결만 로컬·원격 주소와 포트를 모두 명시한 수신 필터로 묶는다. 루프백과 데이터 없는 패킷은 제외한다. 연결을 새로 여는 순간과 필터 교체 중에는 일부 전송이 제한을 벗어날 수 있다.
+
+모든 대상 연결은 초당 6,250,000바이트 기준의 단일 전송 일정을 공유한다. 유휴 여유분은 최대 20ms다. WinDivert 큐는 2 MiB, 2048개, 큐 시간 설정 350ms로 제한한다. 사용자 영역에서는 한 번에 패킷 하나만 처리하고 내용 변경이나 디스크 기록 없이 전달한다. 과부하와 강제 종료 시 일부 패킷이 누락돼 TCP 재전송이 발생할 수 있다. 해제 시 수신을 중단하고 남은 패킷은 지연 없이 전달한 후 핸들을 닫는다. 다른 앱의 드라이버 사용을 방해하지 않도록 전역 드라이버 제거는 하지 않는다.
 
 ## 향후 설계
 

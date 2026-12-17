@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Xbox GamingServicesNet 서비스 소유 TCP 80/443 연결에 대한 합산 50 Mbps 다운로드 제한 실험과 수동 해제 기능을 추가했다.
+- WinDivert x64 의존성, PID 및 연결 검증, 전송 일정 테스트와 별도 Windows 루프백 시험을 추가했다.
+
 ### Changed
 
 - v0.2.2 실행 검증 결과를 기록하고 일회성 업로드 권한을 제거했다.

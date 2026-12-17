@@ -15,6 +15,10 @@ try {
             [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
             [System.Windows.Automation.ControlType]::ComboBox))
     if (!$combo) { throw 'Missing adapter selector' }
+    $button = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+        [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'XboxLimit'))
+    if (!$button -or !$button.Current.IsEnabled) { throw 'Missing Xbox limit control' }
     $seen = $false
     for ($i = 0; $i -lt 25; $i++) {
         # Download a small, public NuGet metadata document inside this process.

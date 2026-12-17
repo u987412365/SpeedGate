@@ -1,13 +1,64 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using SpeedGate.Contracts;
 
 namespace SpeedGate.App.ViewModels;
 
 public sealed record AdapterOption(string? Id, string Label);
 
-public sealed partial class MainViewModel : ObservableObject
+public sealed partial class MainViewModel(
+    Func<bool> confirm,
+    Func<IProgress<string>, CancellationToken, Task<string>> limit) : ObservableObject
 {
-    public string VersionLabel => $"v{typeof(MainViewModel).Assembly.GetName().Version!.ToString(3)}  ·  Phase 2";
+    public string VersionLabel => $"v{typeof(MainViewModel).Assembly.GetName().Version!.ToString(3)}  ·  Phase 3";
+
+    private CancellationTokenSource? _cancelLimit;
+
+    [ObservableProperty]
+    private string _limitStatus = "꺼짐 · GamingServicesNet의 TCP 80/443 다운로드만 적용";
+
+    [ObservableProperty]
+    private string _limitButton = "50 Mbps 제한 시작";
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task ToggleLimitAsync()
+    {
+        if (_cancelLimit != null)
+        {
+            LimitStatus = "제한 해제 중…";
+            _cancelLimit.Cancel();
+            return;
+        }
+        if (!confirm())
+        {
+            return;
+        }
+
+        using var cancel = new CancellationTokenSource();
+        _cancelLimit = cancel;
+        LimitButton = "제한 해제";
+        LimitStatus = "서비스 및 연결 확인 중…";
+        var progress = new Progress<string>(text =>
+        {
+            if (_cancelLimit == cancel && !cancel.IsCancellationRequested)
+            {
+                LimitStatus = text;
+            }
+        });
+        try
+        {
+            LimitStatus = await limit(progress, cancel.Token);
+        }
+        catch (Exception)
+        {
+            LimitStatus = "제한 실행 실패 · 앱을 종료하고 연결 상태를 확인하세요.";
+        }
+        finally
+        {
+            _cancelLimit = null;
+            LimitButton = "50 Mbps 제한 시작";
+        }
+    }
 
     [ObservableProperty]
     private string _download = "—";

@@ -25,7 +25,7 @@
             </Setter>
         </Style>
     </Window.Resources>
-    <Grid Margin="36,26">
+    <Grid Margin="32,18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -39,7 +39,7 @@
             <TextBlock FontSize="26" FontWeight="Bold">SpeedGate<Run Text="    "/><Run
                 Text="{Binding VersionLabel, Mode=OneWay}" FontSize="14" Foreground="#A8B9D0"/></TextBlock>
         </DockPanel>
-        <DockPanel Grid.Row="1" Margin="0,16,0,16">
+        <DockPanel Grid.Row="1" Margin="0,12,0,12">
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
                 <TextBlock Text="측정 어댑터" VerticalAlignment="Center" Margin="0,0,12,0"/>
                 <ComboBox ItemsSource="{Binding AdapterOptions}" DisplayMemberPath="Label" SelectedItem="{Binding SelectedAdapter, Mode=TwoWay}"
@@ -48,13 +48,13 @@
                            MaxWidth="400" TextTrimming="CharacterEllipsis" Foreground="#A8B9D0"/>
             </StackPanel>
             <UniformGrid Columns="2">
-                <Border Background="#192738" CornerRadius="10" Padding="22,16" Margin="0,0,8,0">
+                <Border Background="#192738" CornerRadius="10" Padding="22,10" Margin="0,0,8,0">
                     <StackPanel>
                         <TextBlock Text="↓  어댑터 다운로드  ·  Mbps" Foreground="{StaticResource AccentBrush}" FontSize="15"/>
                         <TextBlock Text="{Binding Download}" Style="{StaticResource Rate}"/>
                     </StackPanel>
                 </Border>
-                <Border Background="#192738" CornerRadius="10" Padding="22,16" Margin="8,0,0,0">
+                <Border Background="#192738" CornerRadius="10" Padding="22,10" Margin="8,0,0,0">
                     <StackPanel>
                         <TextBlock Text="↑  어댑터 업로드  ·  Mbps" Foreground="#8BBBFF" FontSize="15"/>
                         <TextBlock Text="{Binding Upload}" Style="{StaticResource Rate}"/>
@@ -63,6 +63,19 @@
             </UniformGrid>
         </DockPanel>
         <StackPanel Grid.Row="2" Margin="0,0,0,14">
+            <Border Background="#182F35" CornerRadius="8" Padding="16,10" Margin="0,0,0,12">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{Binding LimitButton}"
+                            Command="{Binding ToggleLimitCommand}" AutomationProperties.AutomationId="XboxLimit"
+                            Background="{StaticResource AccentBrush}" Foreground="#102029" BorderThickness="0"
+                            Margin="12,0,0,0" Padding="18,8" MinWidth="160" FontSize="14" FontWeight="SemiBold"/>
+                    <StackPanel>
+                        <TextBlock Text="Xbox 다운로드 제한 실험 · 합산 50 Mbps" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding LimitStatus}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                   FontSize="13" Foreground="#C5D4EC"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
             <TextBlock Text="프로세스별 실시간 트래픽 · 전체 어댑터" FontWeight="SemiBold" FontSize="19"/>
             <TextBlock Text="{Binding Message}" Margin="0,6,0,0" FontSize="14" TextWrapping="Wrap">
                 <TextBlock.Style>

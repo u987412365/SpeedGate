@@ -1,10 +1,12 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-18 (KST) · Phase 2 / 10 · v0.2.2
+마지막 업데이트 2026-12-18 (KST) · Phase 3 / 10 · v0.3.0
 
 ## 완료 및 진행 중
 
-- [v0.2.2 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.2.2)에 단일 EXE를 게시하고 SHA-256 일치를 확인했다. Phase 3은 미착수다.
+- v0.2.2 사용자 시험에서 이더넷 2가 유지됐으며 GamingServicesNet이 약 90~94 Mbps를 사용했다. Phase 3에서 서비스 소유 TCP 다운로드 연결을 합산하는 50 Mbps 기술 검증 기능을 구현했다. 실제 Xbox 제한·해제와 비정상 종료 복구는 아직 검증하지 않았다.
+
+- [v0.2.2 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.2.2)에 단일 EXE를 게시하고 SHA-256 일치를 확인했다.
 
 - Phase 2 마무리로 Windows 경로 기반 자동 선택, 알려진 필터 제외, 사용자별 선택 복원, 두 자리 속도 표시와 최근 측정 경고를 구현했다. 사용자 PC에서 Xbox 다운로드 중 WFP 필터로 전환됐던 현상은 실제 장치에서 재확인이 필요하다.
 
@@ -15,14 +17,14 @@
 - [v0.2.0 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.2.0)에 Windows x64 단일 EXE를 게시했다. 코드 서명은 적용하지 않았다. 러너와 GitHub 자산의 SHA-256이 일치한다.
 
 - Phase 1 기반 위에 ETW PID별 송수신량, 어댑터 카운터, 권한 안내 및 한국어 실시간 표를 구현했다. Desktop이 App과 Service를 연결한다. 개발 브랜치는 main 하나다.
-- Windows 로컬 Xbox 및 공유 서비스 식별은 미검증이다. Phase 3 이후 속도 제한·서비스 등록·자동 업데이트는 미구현이다.
+- Windows 로컬 Xbox 및 공유 서비스 식별은 미검증이다. 일반 앱 제한·서비스 등록·자동 업데이트는 미구현이다.
 
 ## 검증 기록
 
 | 환경 및 항목 | 상태 | 결과 |
 | --- | --- | --- |
 | Debian 13 x64, SDK 10.0.405 | PASS | NuGet 복원, 전체 Debug 및 Release 빌드, 각각 경고 0 오류 0 |
-| 클라우드 Release 테스트 | PASS | Core 15건, Network 26건, 실패 0, 건너뜀 0, TRX 2개 프로젝트 확인 |
+| 클라우드 Release 테스트 | PASS | Core 19건, Network 31건, Windows 전용 드라이버 시험 1건 제외 |
 | [v0.2.2 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50144775748) | PASS | 빌드, 테스트 41건, TRX 저장 |
 | [v0.2.2 실행 시험](https://github.com/u987412365/SpeedGate/actions/runs/50144776201) | PASS | 버전, 단일 EXE 실행, 실시간 PID, 정상 종료, ETW 정리, 수동 선택 복원 및 자동 초기화 |
 | [v0.2.1 Windows CI](https://github.com/u987412365/SpeedGate/actions/runs/50141850529) | PASS | 빌드, 테스트, TRX 저장 |
@@ -40,4 +42,4 @@
 
 Linux에서 VSTest가 VSTEST_ARTIFACTS_DIRECTORY 미설정으로 사용자 전용 임시 폴더를 사용한다는 안내를 출력했다. Test SDK 18.13.0에서도 동일하며 테스트와 TRX 저장은 성공했다. Windows CI에서 재현 여부를 확인한다. 크로스 빌드는 WPF 표시나 Windows 네트워크 동작을 검증하지 않는다.
 
-[테스트 절차](docs/TESTING.md)에 따라 일반/관리자 실행, 브라우저와 Xbox 다운로드 PID를 검증한다. 강제 종료 시 ETW 세션이 남을 수 있고 공유 서비스 트래픽의 실제 요청 앱은 확정할 수 없다. 별도 지시 전에는 제한 실험을 진행하지 않는다.
+[테스트 절차](docs/TESTING.md)에 따라 일반/관리자 실행, 브라우저와 Xbox 다운로드 PID를 검증한다. 강제 종료 시 ETW 세션이 남을 수 있고 공유 서비스 트래픽의 실제 요청 앱은 확정할 수 없다. Xbox 다운로드 실험 후 평균 속도와 해제 결과를 기록한다.
