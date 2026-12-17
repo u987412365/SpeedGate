@@ -1,8 +1,10 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-18 (KST) · Phase 5 / 10 · v0.5.0 검증 중
+마지막 업데이트 2026-12-18 (KST) · Phase 5 / 10 · v0.5.0 게시 완료
 
 ## 완료 및 진행 중
+
+- [v0.5.0 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.0)에 커밋 `8bf779c`의 미서명 Windows x64 단일 EXE를 게시했다. SHA-256 `a33fc0ee91c43c02ecae11d8028564ad5ea3fdd4020e4cd4678d2c2507a40bac`가 러너와 GitHub에서 일치한다. 배포 후 일회성 업로드 권한을 제거했다.
 
 - Phase 5에서 승인된 시안 및 앱 아이콘을 저장하고 WPF 대시보드, 검색·정렬·필터, 단위 선택, 제한 설정 창과 대상 확인을 구현했다.
 - v0.4.0은 사용자 PC에서 동작을 확인했다. 실제 Xbox 트래픽을 담당하는 gamingservicesnet과 보호 대상 gamingservices의 구분을 개선했다.
@@ -40,6 +42,8 @@
 | 환경 및 항목 | 상태 | 결과 |
 | --- | --- | --- |
 | [v0.4.0 CI](https://github.com/u987412365/SpeedGate/actions/runs/50169690036) 및 [Windows 실행 시험](https://github.com/u987412365/SpeedGate/actions/runs/50169691687) | PASS | 일반 67건, 드라이버 통합 1건. 루프백 동시 전송 50/10 설정에서 49.98/8.78 Mbps. EXE 버전, 입력란 편집, PID, 정상 종료와 ETW 정리, 어댑터 복원 확인 |
+| [v0.5.0 CI](https://github.com/u987412365/SpeedGate/actions/runs/50175849261) 및 [Windows 검증](https://github.com/u987412365/SpeedGate/actions/runs/50175850640) | PASS | 일반 73건, 최소 크기 WPF 목록·검색·정렬·단위·필터·보호 대상·설정 창, EXE 버전과 ICO 10개 프레임, 실시간 PID 검색, 종료 및 ETW 정리, 어댑터 복원 |
+| v0.5.0 드라이버 및 사용자 PC | NOT TESTED | 드라이버 통합 시험 1건 제외. 실제 Xbox 제한과 해제, Windows 10/11 배율별 화면 확인 필요 |
 | v0.5.0 Linux | PASS | Debug 및 Release 빌드, Core 34건과 Network 39건 통과 |
 | v0.4.0 Linux | PASS | Debug 및 Release 빌드 및 Core 28건, Network 39건 통과 |
 | v0.4.0 사용자 PC | NOT TESTED | 여러 실제 앱, 장시간 부하, 강제 종료 후 복구 |
@@ -64,6 +68,8 @@
 | GitHub Actions ci.yml | PASS | [최초 main 빌드 및 테스트 성공](https://github.com/u987412365/SpeedGate/actions/runs/50133545035) |
 
 ## 알려진 문제와 다음 작업
+
+첫 아이콘 검증에서 서로 다른 렌더링 경로의 한 픽셀 비교가 실패했다. EXE 리소스 내 10개 원본 프레임의 바이트 일치와 WPF 이미지 로드를 직접 확인하도록 개선했다. 다음은 사용자 PC에서 v0.5.0의 DPI별 가독성과 여러 PID의 제한 변경 및 복구를 확인하는 일이다.
 
 v0.4.0에서 우선 실제 두 PID에 서로 다른 한도를 걸어 변경·해제, 저속 업로드 편차, 장시간 부하, 강제 종료 후 복구를 확인한다. 시간 설정과 시험 버퍼를 함께 변경했으므로 최초 업로드 편차의 원인을 분리해 검증해야 한다. 한 시간 일정 시험은 시뮬레이션이다.
 
