@@ -1,9 +1,10 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-19 (KST) · Phase 5 · v0.5.6 게시 완료
+마지막 업데이트 2026-12-19 (KST) · Phase 5 · v0.5.7 검증 중
 
 ## 완료 및 진행 중
 
+- 창 제어 버튼에 회색·빨간색 배경 강조와 상태별 툴팁을 적용했다.
 - [v0.5.6](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.6) 커밋 `d9a4be1`, SpeedGate.exe SHA-256 `529794fc5c2c71193801ca39a935978f6760bf568fbba2b7d6f0fcf6ea0adcc6`. Windows CI 76건 PASS, 드라이버 2건 제외. 420 × 340에서 제목·안내문 분리, 모의 진행률 42%, 업데이트 실패 복구, EXE 실행·종료 및 서명 검증 PASS. 차기 버전 실제 다운로드 전환은 NOT TESTED.
 - v0.5.6 제목과 버전 간격을 넓히고 업데이트 창의 제목과 안내를 분리했다. 다운로드한 바이트 비율을 진행 막대와 백분율로 표시한다.
 - [v0.5.5](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.5) 커밋 `c3c65bc`, SpeedGate.exe SHA-256 `79f7ee5ff196e187c7e2055a8602f1833d698530e30ad64f0d3bd40ae6bad30a`. Windows CI 76건 PASS, 드라이버 2건 제외. 900 × 550에서 그래프 각각 77 DIP 확인. 모의 업데이트 진행 중 닫기 차단, 성공 및 실패 복구, EXE 실행·종료 및 서명 검증 PASS. 차기 버전 실제 전환은 NOT TESTED.

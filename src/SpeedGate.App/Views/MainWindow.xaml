@@ -41,6 +41,39 @@
             <Setter Property="HorizontalAlignment" Value="Right"/>
             <Setter Property="FontSize" Value="14"/>
         </Style>
+        <Style x:Key="CaptionButton" TargetType="Button" BasedOn="{StaticResource Flat}">
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#38414D"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="CloseButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#E81123"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MaximizeButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+            <Setter Property="ToolTip" Value="최대화"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                    <Setter Property="ToolTip" Value="이전 크기로 복원"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
     <Grid x:Name="Root">
         <Grid.RowDefinitions>
@@ -54,18 +87,18 @@
         <Border Background="#101722" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
             <DockPanel Margin="24,0,6,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Button AutomationProperties.Name="최소화" Style="{StaticResource Flat}" Width="44" Click="Minimize">
-                        <Path Width="11" Height="11" Stroke="{StaticResource Muted}" StrokeThickness="1" Data="M0,5 H10" Margin="1" RenderTransformOrigin="0.5,0.5">
+                    <Button x:Name="MinButton" AutomationProperties.Name="최소화" ToolTip="최소화" Style="{StaticResource CaptionButton}" Click="Minimize">
+                        <Path Width="11" Height="11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1" Data="M0,5 H10" Margin="1" RenderTransformOrigin="0.5,0.5">
                             <Path.RenderTransform><TranslateTransform X="0.5" Y="0.5"/></Path.RenderTransform>
                         </Path>
                     </Button>
-                    <Button AutomationProperties.Name="최대화 또는 복원" Style="{StaticResource Flat}" Width="44" Click="Maximize">
-                        <Path Width="11" Height="11" Stroke="{StaticResource Muted}" StrokeThickness="1" Data="M0,0 H10 V10 H0 Z" Margin="1" RenderTransformOrigin="0.5,0.5">
+                    <Button x:Name="MaxButton" AutomationProperties.Name="최대화 또는 복원" Style="{StaticResource MaximizeButton}" Click="Maximize">
+                        <Path Width="11" Height="11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1" Data="M0,0 H10 V10 H0 Z" Margin="1" RenderTransformOrigin="0.5,0.5">
                             <Path.RenderTransform><TranslateTransform X="0.5" Y="0.5"/></Path.RenderTransform>
                         </Path>
                     </Button>
-                    <Button AutomationProperties.Name="닫기" Style="{StaticResource Flat}" Width="44" Click="ExitWindow">
-                        <Path Width="11" Height="11" Stroke="{StaticResource Muted}" StrokeThickness="1" Data="M0,0 L10,10 M10,0 L0,10" Margin="1" RenderTransformOrigin="0.5,0.5">
+                    <Button x:Name="ExitButton" AutomationProperties.Name="닫기" ToolTip="닫기" Style="{StaticResource CloseButton}" Click="ExitWindow">
+                        <Path Width="11" Height="11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1" Data="M0,0 L10,10 M10,0 L0,10" Margin="1" RenderTransformOrigin="0.5,0.5">
                             <Path.RenderTransform><TranslateTransform X="0.5" Y="0.5"/></Path.RenderTransform>
                         </Path>
                     </Button>

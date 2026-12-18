@@ -95,6 +95,19 @@ internal static class Program
             (_, _, _, _) => throw new InvalidOperationException("Unexpected driver invocation"));
         window.DataContext = model;
         window.Show();
+        foreach (var (name, tip) in new[] { ("MinButton", "최소화"), ("MaxButton", "최대화"), ("ExitButton", "닫기") })
+        {
+            var button = (Button)window.FindName(name);
+            if (!Equals(button.ToolTip, tip) || button.Cursor != System.Windows.Input.Cursors.Hand)
+                throw new Exception($"Caption button mismatch: {name}");
+        }
+        window.WindowState = WindowState.Maximized;
+        window.UpdateLayout();
+        if (!Equals(((Button)window.FindName("MaxButton")).ToolTip, "이전 크기로 복원"))
+            throw new Exception("Restore tooltip missing");
+        window.WindowState = WindowState.Normal;
+        window.UpdateLayout();
+        Console.WriteLine("Verified caption tooltips, restore and hand cursor.");
         var time = DateTime.Now;
         ProcessRate[] rates = [new(100, "alpha", 10, 1, time, true), new(200, "beta", 1, 10, time, false)];
         model.Update(new(time, [new("test", "Test", 11, 11)], rates, null),
