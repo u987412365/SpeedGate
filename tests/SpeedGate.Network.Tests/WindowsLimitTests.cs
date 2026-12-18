@@ -120,7 +120,9 @@ public class WindowsLimitTests(ITestOutputHelper output)
         var endpoint = (IPEndPoint)listener.LocalEndpoint;
         using var first = new TcpClient();
         // 루프백의 대형 일괄 송신이 짧은 업로드 측정 구간을 압도하지 않도록 송신 버퍼를 제한한다.
-        first.SendBufferSize = 64 * 1024;
+        using var sender = new TcpClient { SendBufferSize = 16 * 1024 };
+        await sender.ConnectAsync(endpoint, timeout.Token);
+        using var uploadReceiver = await listener.AcceptTcpClientAsync(timeout.Token);
         using var second = new TcpClient();
         using var other = new TcpClient();
         await first.ConnectAsync(endpoint, timeout.Token);
@@ -133,13 +135,13 @@ public class WindowsLimitTests(ITestOutputHelper output)
         TcpFlow Flow(TcpClient client) => new(IPAddress.Loopback,
             (ushort)((IPEndPoint)client.Client.LocalEndPoint!).Port, IPAddress.Loopback, (ushort)endpoint.Port);
 
-        // Windows는 루프백 양방향을 모두 outbound로 분류한다. 이 시험의 두 소켓만 지정한다.
+        // Windows는 루프백 양방향을 모두 outbound로 분류한다. 다운로드 두 연결과 별도의 업로드 연결을 동시에 측정한다.
         string[] filters = [.. new[] { first, second }.Select(client =>
             $"outbound and loopback and tcp.PayloadLength > 0 and {Flow(client).Match}")];
         using var stop = new CancellationTokenSource();
         var pump = new PacketPump();
         var upload = new PacketPump(10);
-        string reverse = $"outbound and loopback and tcp.PayloadLength > 0 and {Flow(first).Tuple(true)}";
+        string reverse = $"outbound and loopback and tcp.PayloadLength > 0 and {Flow(sender).Tuple(true)}";
         var work = Task.WhenAll(pump.RunAsync(filters, stop.Token), upload.RunAsync([reverse], stop.Token));
         try
         {
@@ -153,7 +155,7 @@ public class WindowsLimitTests(ITestOutputHelper output)
             async Task<double> MeasureUpload()
             {
                 var timer = Stopwatch.StartNew();
-                await Transfer(first, server1, 3_200_000, timeout.Token);
+                await Transfer(sender, uploadReceiver, 3_200_000, timeout.Token);
                 return 25.6 / timer.Elapsed.TotalSeconds;
             }
             var reverseTransfer = MeasureUpload();
@@ -175,7 +177,7 @@ public class WindowsLimitTests(ITestOutputHelper output)
             await work.WaitAsync(TimeSpan.FromSeconds(5));
         }
         await Transfer(server1, first, 128_000, timeout.Token);
-        await Transfer(first, server1, 128_000, timeout.Token);
+        await Transfer(sender, uploadReceiver, 128_000, timeout.Token);
     }
 
     private static async Task Transfer(TcpClient sender, TcpClient receiver, int count, CancellationToken token)
