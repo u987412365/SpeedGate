@@ -1,9 +1,10 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-19 (KST) · Phase 5 · v0.5.4 검증 중
+마지막 업데이트 2026-12-19 (KST) · Phase 5 · v0.5.4 게시 완료
 
 ## 완료 및 진행 중
 
+- [v0.5.4](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.4) 커밋 `7d33a92`, SpeedGate.exe SHA-256 `2f69b9d68486eed9b1c50fd3979bd674d064c35655a46116978e341f176159f9`. Windows CI 76건 PASS, 드라이버 2건 제외 중 TCP 시험 별도 실시. 첫 양방향 시험 업로드 7.71 Mbps FAIL. 시험용 업로드 연결 분리 및 송신 버퍼 축소 후 같은 기준에서 두 TCP 연결 합계 50.15 Mbps, 업로드 10.00 Mbps PASS. WPF 업데이트 창·정렬·그룹 요청, EXE 실행·종료 및 릴리즈 서명 PASS. 실제 브라우저 다중 PID 및 차기 버전 전환은 NOT TESTED.
 - v0.5.4 시작 전 필수 업데이트, 그룹 합산 제한, 기본 이름순, 버튼 테두리와 창 아이콘 개선. 이전 버전의 업데이트 방식은 소급 변경되지 않는다.
 - [v0.5.3](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.3) 단일 EXE, 커밋 `07f3590`, SHA-256 `1d42dbba7a9c806f0c4809ab871fcac04463de16e8adbc3c89d7b511928f5321`. Windows CI 76건 PASS, 드라이버 2건 제외 중 UDP 1건 별도 PASS(1 Mbps에서 60,000바이트 482ms). WPF 유휴 유지·PID 재사용·아이콘, 프로세스 종료 취소, EXE 실행·ETW 정리, 업데이트 서명 검증 PASS. 실제 Whale 및 제한 중 브라우저 종료는 NOT TESTED.
 - 일반 앱 TCP와 단독 소유 UDP/443 합산, 종료 신호 취소, 유휴 PID 유지와 아이콘 대체 조회를 구현했다. 실제 Whale 다운로드와 보호 프로세스 아이콘은 사용자 환경 확인이 필요하다.
