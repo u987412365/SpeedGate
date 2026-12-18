@@ -40,7 +40,9 @@ public sealed record ProcessRow(ProcessRate Process, ProcessDetails Details, Act
     public string Up => DisplayRate.Format(Process.UploadMbps, Unit, true);
     public bool Active => Rule != null;
     public bool CanEdit => GroupSize > 1 || Active || (Admin && Process.CanLimit);
-    public string Action => GroupSize > 1 ? (Expanded ? "접기" : "펼치기") : Active ? "편집" : CanEdit ? "제한 설정" : "제한 불가";
+    public bool IsGroup => GroupSize > 1;
+    public string ToggleLabel => Expanded ? "접기" : "펼치기";
+    public string Action => Active ? "편집" : CanEdit ? "제한 설정" : "제한 불가";
     public string Hint => GroupSize > 1 ? "같은 실행 파일명으로 묶은 합계입니다. 제한은 개별 PID에만 적용합니다." : Rule?.Status ?? (!Admin ? "관리자 권한이 필요합니다." :
         !Process.CanLimit ? "보호된 프로세스이거나 대상을 확인할 수 없습니다." : "TCP 속도 제한 설정");
     public string Limit

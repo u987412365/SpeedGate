@@ -34,7 +34,7 @@ internal static class Updates
                 return false;
             var update = UpdateSignature.Read(File.ReadAllText(marker.FullName), Current);
             if (update == null) return false;
-            var path = Path.Combine(dir, update.FileName);
+            var path = Path.Combine(dir, update.CacheFileName);
             if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) return false;
             using var file = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (!update.Matches(file) || FileVersionInfo.GetVersionInfo(path).FileVersion != $"{update.Version}.0")
@@ -95,7 +95,7 @@ internal static class Updates
                 if (file.Length != size || !update.Matches(file)) throw new InvalidDataException();
             }
             if (FileVersionInfo.GetVersionInfo(stage).FileVersion != $"{next}.0") throw new InvalidDataException();
-            File.Move(stage, Path.Combine(dir, update.FileName), true);
+            File.Move(stage, Path.Combine(dir, update.CacheFileName), true);
             await using (var metadata = File.Open(marker, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 await metadata.WriteAsync(System.Text.Encoding.UTF8.GetBytes(update.Stamp), ct);

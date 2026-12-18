@@ -19,7 +19,8 @@ public sealed class UpdateSignatureTests
         var old = new Version(1, 2, 2);
         var signed = UpdateSignature.Verify(notes, old, key);
         Assert.NotNull(signed);
-        Assert.Equal("SpeedGate-v1.2.3-win-x64.exe", signed.FileName);
+        Assert.Equal("SpeedGate.exe", signed.FileName);
+        Assert.Equal("SpeedGate-v1.2.3-win-x64.exe", signed.CacheFileName);
         Assert.True(signed.Matches(new MemoryStream(data)));
         Assert.False(signed.Matches(new MemoryStream([1, 2, 4])));
         Assert.Null(UpdateSignature.Read(notes, old));

@@ -3,6 +3,7 @@ using System.Reflection.PortableExecutable;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using System.Windows.Media;
 using SpeedGate.App.ViewModels;
 using SpeedGate.App.Views;
 using SpeedGate.Contracts;
@@ -71,8 +72,26 @@ internal static class Program
         window.UpdateLayout();
         if (table.ActualHeight != height || model.Rows.Count != 2 || model.Rows[0].GroupSize != 2 ||
             model.Rows[0].Process.DownloadMbps != 3) throw new Exception("Layout or grouping failed");
-        model.ConfigureCommand.Execute(model.Rows[0]);
+        static Button? FindToggle(DependencyObject root)
+        {
+            if (root is Button { Name: "GroupToggle", IsVisible: true } button) return button;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                if (FindToggle(VisualTreeHelper.GetChild(root, i)) is { } found) return found;
+            }
+            return null;
+        }
+        void Toggle()
+        {
+            window.UpdateLayout();
+            var button = FindToggle(table);
+            if (button?.Command == null || !button.IsEnabled) throw new Exception("Missing group arrow");
+            button.Command.Execute(button.CommandParameter);
+        }
+        Toggle();
         if (model.Rows.Count != 4) throw new Exception("Group expansion failed");
+        Toggle();
+        if (model.Rows.Count != 2) throw new Exception("Group collapse failed");
         model.Update(new(time.AddSeconds(62), [], rates, null), [new("First", null), new("Second", null)]);
         window.UpdateLayout();
         if (table.ActualHeight != height) throw new Exception("Footer shifted");

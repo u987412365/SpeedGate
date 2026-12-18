@@ -7,7 +7,8 @@ namespace SpeedGate.Core;
 public sealed record UpdateSignature(Version Version, string Hash, string Stamp)
 {
     private const string PublicKey = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEu7S1fmkNabihvMOu8QzOUGe+JAriJ1GXqvidiSr4JHnca+TGFzm782fFOIABm1v6YGC1dEAuT3x6a1yp88auZA==";
-    public string FileName => $"SpeedGate-v{Version}-win-x64.exe";
+    public string FileName => "SpeedGate.exe";
+    public string CacheFileName => $"SpeedGate-v{Version}-win-x64.exe";
     public const long MaxBytes = 256L * 1024 * 1024;
 
     public static UpdateSignature? Read(string body, Version current)

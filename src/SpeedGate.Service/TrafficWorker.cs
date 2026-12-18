@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Hosting;
 using SpeedGate.Core;
 using SpeedGate.Contracts;
 using SpeedGate.Network;

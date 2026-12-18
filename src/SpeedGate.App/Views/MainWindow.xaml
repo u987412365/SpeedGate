@@ -212,6 +212,26 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <DockPanel>
+                                        <Grid Width="26">
+                                            <Button x:Name="GroupToggle" Style="{StaticResource Flat}" Width="24" Height="28" Padding="3"
+                                                    ToolTip="{Binding ToggleLabel}" AutomationProperties.Name="{Binding ToggleLabel}"
+                                                    Visibility="{Binding IsGroup, Converter={StaticResource VisibleIf}}"
+                                                    Command="{Binding DataContext.ConfigureCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}">
+                                                <Path Stroke="{StaticResource Mint}" StrokeThickness="1.8" StrokeLineJoin="Round">
+                                                    <Path.Style>
+                                                        <Style TargetType="Path">
+                                                            <Setter Property="Data" Value="M 1,1 L 6,6 L 1,11"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Expanded}" Value="True">
+                                                                    <Setter Property="Data" Value="M 1,1 L 6,6 L 11,1"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Path.Style>
+                                                </Path>
+                                            </Button>
+                                        </Grid>
                                         <Grid Width="29" Height="29" Margin="0,0,10,0">
                                             <TextBlock Text="▣" FontSize="22" HorizontalAlignment="Center" Foreground="#8297B5">
                                                 <TextBlock.Style>
@@ -268,6 +288,9 @@
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Setter Property="Padding" Value="5,6"/>
                                                 <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsGroup}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding Active}" Value="True">
                                                         <Setter Property="Background" Value="#163936"/>
                                                         <Setter Property="Foreground" Value="{StaticResource Mint}"/>

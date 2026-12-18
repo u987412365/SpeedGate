@@ -1,8 +1,11 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-18 (KST) · Phase 5 / 10 · v0.5.1 게시 완료
+마지막 업데이트 2026-12-18 (KST) · Phase 5 / 10 · v0.5.2 로컬 빌드 완료 · 미배포
 
 ## 완료 및 진행 중
+
+- v0.5.2 Release 빌드, Windows x64 단일 파일 생성 및 UpdateSignatureTests 1건 PASS. Linux에서 WindowsDesktop 실행 BLOCKED. CLI 인증 오류(401)로 푸시·태그·릴리즈 미실시. 인증 복구 후 Windows에서 그룹 화살표, 단일 EXE 실행·종료를 검증하고 검증된 파일의 해시와 서명을 확인한 뒤 게시한다.
+- v0.5.2에서 프로세스 아이콘 왼쪽에 그룹 화살표를 배치했다. 독립 Worker 진입점을 제거했다. 배포명은 SpeedGate.exe로 고정하고 업데이트 캐시는 버전별로 유지한다. v0.5.1 이하는 한 번 수동 다운로드해야 한다.
 
 - [v0.5.1](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.1) 단일 EXE 게시 완료. 커밋 `db66a9c`, SHA-256 `047d7ad76cd7a36cd91fbf8e71b3b8f68795faaa26ddc4ba1b0a01ad511c33b7`. 게시 전후 앱의 공개키로 릴리즈 메타데이터 서명을 검증했다. Windows 게시자 서명은 미적용이다.
 - 최초 Windows 시험에서 그룹명 대소문자 비교로 펼침이 취소되던 오류를 발견해 수정했다. 다음 릴리즈 전 저장소 외부의 서명 개인키 보관 상태를 확인한다.
@@ -40,7 +43,7 @@
 - [v0.2.0 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.2.0)에 Windows x64 단일 EXE를 게시했다. 코드 서명은 적용하지 않았다. 러너와 GitHub 자산의 SHA-256이 일치한다.
 
 - Phase 1 기반 위에 ETW PID별 송수신량, 어댑터 카운터, 권한 안내 및 한국어 실시간 표를 구현했다. Desktop이 App과 Service를 연결한다. 개발 브랜치는 main 하나다.
-- 공유 서비스의 실제 요청 앱은 구분할 수 없다. 서비스 등록은 미구현이다.
+- 공유 서비스의 실제 요청 앱은 구분할 수 없다. Windows 서비스 등록은 계획에 없다.
 
 ## 검증 기록
 
