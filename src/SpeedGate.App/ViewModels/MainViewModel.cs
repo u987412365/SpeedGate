@@ -138,7 +138,7 @@ public sealed partial class MainViewModel(
         UpHeader = $"업로드 ({Unit})" + (_sort == "up" ? arrow : "");
         string query = Search.Trim();
         bool Match(string value) => value.Contains(query, StringComparison.OrdinalIgnoreCase);
-        var names = rows.Select(r => r.Process.Name.ToUpperInvariant()).ToHashSet();
+        var names = rows.Select(r => r.Process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         _order.RemoveAll(name => !names.Contains(name));
         _expanded.RemoveWhere(name => !names.Contains(name));
         foreach (var name in rows.OrderByDescending(r => r.Process.DownloadMbps + r.Process.UploadMbps)
