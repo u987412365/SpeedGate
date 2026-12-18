@@ -1,9 +1,10 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-19 (KST) · Phase 5 · v0.5.3 검증 중
+마지막 업데이트 2026-12-19 (KST) · Phase 5 · v0.5.3 게시 완료
 
 ## 완료 및 진행 중
 
+- [v0.5.3](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.3) 단일 EXE, 커밋 `07f3590`, SHA-256 `1d42dbba7a9c806f0c4809ab871fcac04463de16e8adbc3c89d7b511928f5321`. Windows CI 76건 PASS, 드라이버 2건 제외 중 UDP 1건 별도 PASS(1 Mbps에서 60,000바이트 482ms). WPF 유휴 유지·PID 재사용·아이콘, 프로세스 종료 취소, EXE 실행·ETW 정리, 업데이트 서명 검증 PASS. 실제 Whale 및 제한 중 브라우저 종료는 NOT TESTED.
 - 일반 앱 TCP와 단독 소유 UDP/443 합산, 종료 신호 취소, 유휴 PID 유지와 아이콘 대체 조회를 구현했다. 실제 Whale 다운로드와 보호 프로세스 아이콘은 사용자 환경 확인이 필요하다.
 - [v0.5.2](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.2) 커밋 `76eb2b6`, SpeedGate.exe SHA-256 `beb0ca0eac2ca106a1ccf8602e150e7c773ad43c1761b984a5218bab5c2cfec1`. 일시적 CLI 인증 오류 해결 후 CI 및 Windows 검증 PASS. 그룹 펼침·접기, 버전, UAC, 아이콘, 실시간 PID, 종료와 ETW 정리를 확인했다. GitHub 해시 일치 및 게시 전후 서명 검증 PASS. 새 버전으로의 자동 업데이트 실환경 시험은 미실시.
 - v0.5.2에서 프로세스 아이콘 왼쪽에 그룹 화살표를 배치했다. 독립 Worker 진입점을 제거했다. 배포명은 SpeedGate.exe로 고정하고 업데이트 캐시는 버전별로 유지한다. v0.5.1 이하는 한 번 수동 다운로드해야 한다.
