@@ -46,7 +46,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="50"/>
             <RowDefinition Height="55"/>
-            <RowDefinition Height="2*" MinHeight="142" MaxHeight="226"/>
+            <RowDefinition Height="2*" MinHeight="192" MaxHeight="226"/>
             <RowDefinition Height="57"/>
             <RowDefinition Height="3*"/>
             <RowDefinition Height="56"/>
@@ -79,8 +79,10 @@
                 <StackPanel Orientation="Horizontal">
                     <Image x:Name="Brand" Source="/SpeedGate.App;component/Resources/SpeedGate.png" Width="32" Height="32"
                            AutomationProperties.AutomationId="BrandIcon" AutomationProperties.Name="SpeedGate 아이콘" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <TextBlock Text="SpeedGate" FontWeight="Bold" FontSize="21" VerticalAlignment="Center" Margin="9,0,10,0"/>
-                    <TextBlock Text="{Binding VersionLabel}" Style="{StaticResource Caption}"/>
+                    <TextBlock VerticalAlignment="Center" Margin="9,0,0,0">
+                        <Run Text="SpeedGate" FontWeight="Bold" FontSize="21"/>
+                        <Run Text="{Binding VersionLabel, Mode=OneWay}" FontSize="12" Foreground="{StaticResource Muted}" BaselineAlignment="Baseline"/>
+                    </TextBlock>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -112,7 +114,7 @@
                             <TextBlock Text="{Binding Unit}" Margin="8,12,0,0" FontSize="15" Style="{StaticResource Caption}"/>
                         </StackPanel>
                         <ContentControl DockPanel.Dock="Bottom" Template="{StaticResource Axis}"/>
-                        <local:TrafficGraph Upload="False" Samples="{Binding HistoryPoints}" Margin="0,2"/>
+                        <local:TrafficGraph x:Name="DownloadGraph" Upload="False" Samples="{Binding HistoryPoints}" Margin="0,2"/>
                     </DockPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="8,0,0,0">
@@ -129,7 +131,7 @@
                             <TextBlock Text="{Binding Unit}" Margin="8,12,0,0" FontSize="15" Style="{StaticResource Caption}"/>
                         </StackPanel>
                         <ContentControl DockPanel.Dock="Bottom" Template="{StaticResource Axis}"/>
-                        <local:TrafficGraph Upload="True" Samples="{Binding HistoryPoints}" Margin="0,2"/>
+                        <local:TrafficGraph x:Name="UploadGraph" Upload="True" Samples="{Binding HistoryPoints}" Margin="0,2"/>
                     </DockPanel>
                 </Border>
         </UniformGrid>

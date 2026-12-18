@@ -12,7 +12,7 @@
         </Grid.RowDefinitions>
         <TextBlock Name="Heading" FontSize="21" FontWeight="SemiBold"/>
         <TextBlock Margin="0,8,0,18" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
-                   Text="계속 사용하려면 업데이트가 필요합니다. 창을 닫으면 SpeedGate가 종료됩니다."/>
+                   Text="계속 사용하려면 업데이트가 필요합니다. 업데이트 진행 중에는 창을 닫을 수 없습니다."/>
         <Border Grid.Row="2" CornerRadius="8" Padding="14" Background="{StaticResource Panel}">
             <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <TextBlock Name="Notes" TextWrapping="Wrap" LineHeight="22" Margin="0,0,10,0"/>

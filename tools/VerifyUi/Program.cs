@@ -54,15 +54,30 @@ internal static class Program
         var skipped = Prompt();
         skipped.ContentRendered += (_, _) => skipped.Close();
         if (skipped.ShowDialog() == true || installed) throw new Exception("Update dismiss failed");
-        var prompt = Prompt();
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var prompt = new UpdateWindow(new Version(1, 2, 3), string.Join("\n", Enumerable.Repeat("변경 내용", 80)),
+            _ => { installed = true; return pending.Task; });
         prompt.ContentRendered += (_, _) =>
         {
             if (((ScrollViewer)prompt.FindName("Scroller")).ScrollableHeight <= 0)
                 throw new Exception("Notes not scrollable");
-            ((Button)prompt.FindName("Install")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var install = (Button)prompt.FindName("Install");
+            install.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            prompt.Close();
+            if (!prompt.IsVisible || install.IsEnabled) throw new Exception("Update interrupted");
+            pending.SetResult();
         };
         if (prompt.ShowDialog() != true || !installed) throw new Exception("Update confirmation failed");
-        Console.WriteLine("Verified mandatory update dialog, scroll and confirmation.");
+        var failed = new UpdateWindow(new Version(1, 2, 3), "test", _ => Task.FromException(new IOException()));
+        failed.ContentRendered += (_, _) =>
+        {
+            var retry = (Button)failed.FindName("Install");
+            retry.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (!retry.IsEnabled) throw new Exception("Retry unavailable");
+            failed.Close();
+        };
+        if (failed.ShowDialog() == true) throw new Exception("Failed update accepted");
+        Console.WriteLine("Verified update close guard, success and failure recovery.");
         var window = new MainWindow { Width = 900, Height = 550 };
         var model = new MainViewModel(true, _ => null, _ => false,
             (_, _, _, _) => throw new InvalidOperationException("Unexpected driver invocation"));
@@ -74,6 +89,12 @@ internal static class Program
             [new("First", null), new("Second", null)]);
         window.UpdateLayout();
         if (((Image)window.FindName("Brand")).Source == null) throw new Exception("Missing brand image");
+        foreach (var name in new[] { "DownloadGraph", "UploadGraph" })
+        {
+            double heightAtMinimum = ((TrafficGraph)window.FindName(name)).ActualHeight;
+            if (heightAtMinimum < 60) throw new Exception($"Graph too small: {heightAtMinimum}");
+            Console.WriteLine($"Verified {name} at minimum size: {heightAtMinimum} DIP");
+        }
         var table = (DataGrid)window.FindName("Table");
         if (table.Items.Count != 2 || model.Rows[1].CanEdit || !model.Rows[0].CanEdit)
         {

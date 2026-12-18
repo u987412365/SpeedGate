@@ -4,6 +4,7 @@ namespace SpeedGate.App.Views;
 
 public partial class UpdateWindow : Window
 {
+    private bool _installing;
     private readonly Func<CancellationToken, Task> _install;
     private readonly CancellationTokenSource _closing = new();
 
@@ -13,22 +14,30 @@ public partial class UpdateWindow : Window
         _install = install;
         Heading.Text = $"SpeedGate v{version} 업데이트";
         Notes.Text = notes;
+        Closing += (_, args) => { if (_installing) args.Cancel = true; };
         Closed += (_, _) => _closing.Cancel();
     }
 
     private async void InstallClick(object sender, RoutedEventArgs e)
     {
+        if (_installing) return;
+        _installing = true;
         Install.IsEnabled = false;
         Status.Text = "다운로드 및 서명 확인 중…";
         try
         {
             await _install(_closing.Token);
-            if (!_closing.IsCancellationRequested) DialogResult = true;
         }
         catch (Exception)
         {
             Status.Text = "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.";
             Install.IsEnabled = true;
+            return;
         }
+        finally
+        {
+            _installing = false;
+        }
+        if (!_closing.IsCancellationRequested) DialogResult = true;
     }
 }
