@@ -1,9 +1,10 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-19 (KST) · Phase 5 · v0.5.5 검증 중
+마지막 업데이트 2026-12-19 (KST) · Phase 5 · v0.5.5 게시 완료
 
 ## 완료 및 진행 중
 
+- [v0.5.5](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.5) 커밋 `c3c65bc`, SpeedGate.exe SHA-256 `79f7ee5ff196e187c7e2055a8602f1833d698530e30ad64f0d3bd40ae6bad30a`. Windows CI 76건 PASS, 드라이버 2건 제외. 900 × 550에서 그래프 각각 77 DIP 확인. 모의 업데이트 진행 중 닫기 차단, 성공 및 실패 복구, EXE 실행·종료 및 서명 검증 PASS. 차기 버전 실제 전환은 NOT TESTED.
 - v0.5.5 제목과 버전의 기준선을 맞추고 트래픽 카드 최소 높이를 192 DIP로 조정했다. 업데이트 실행 중 창 닫기를 차단한다.
 - [v0.5.4](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.4) 커밋 `7d33a92`, SpeedGate.exe SHA-256 `2f69b9d68486eed9b1c50fd3979bd674d064c35655a46116978e341f176159f9`. Windows CI 76건 PASS, 드라이버 2건 제외 중 TCP 시험 별도 실시. 첫 양방향 시험 업로드 7.71 Mbps FAIL. 시험용 업로드 연결 분리 및 송신 버퍼 축소 후 같은 기준에서 두 TCP 연결 합계 50.15 Mbps, 업로드 10.00 Mbps PASS. WPF 업데이트 창·정렬·그룹 요청, EXE 실행·종료 및 릴리즈 서명 PASS. 실제 브라우저 다중 PID 및 차기 버전 전환은 NOT TESTED.
 - v0.5.4 시작 전 필수 업데이트, 그룹 합산 제한, 기본 이름순, 버튼 테두리와 창 아이콘 개선. 이전 버전의 업데이트 방식은 소급 변경되지 않는다.
