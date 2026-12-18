@@ -7,6 +7,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>SpeedGate</AssemblyName>
     <ApplicationIcon>../../assets/SpeedGate.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../SpeedGate.App/SpeedGate.App.csproj" />

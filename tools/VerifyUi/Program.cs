@@ -28,6 +28,9 @@ internal static class Program
                 throw new InvalidDataException($"Missing ICO frame {i}");
             }
         }
+        if (!System.Text.Encoding.UTF8.GetString(resources).Contains("requireAdministrator"))
+            throw new InvalidDataException("Missing UAC manifest");
+        Console.WriteLine("Verified requireAdministrator in PE resources.");
         Console.WriteLine($"Verified all {count} original ICO frames in EXE resources.");
     }
 
@@ -60,6 +63,20 @@ internal static class Program
         {
             throw new Exception("Eligibility or table binding failed");
         }
+        double height = table.ActualHeight;
+        ProcessRate[] changed = [rates[0] with { DownloadMbps = 1 }, rates[1] with { DownloadMbps = 30 },
+            new(300, "alpha", 2, 0, time, true), new(400, "noise", .001m, 0, time, true)];
+        model.Update(new(time.AddSeconds(1), [], changed, "warning"),
+            [new("First", null), new("Second", null), new("First", null), new("Noise", null)]);
+        window.UpdateLayout();
+        if (table.ActualHeight != height || model.Rows.Count != 2 || model.Rows[0].GroupSize != 2 ||
+            model.Rows[0].Process.DownloadMbps != 3) throw new Exception("Layout or grouping failed");
+        model.ConfigureCommand.Execute(model.Rows[0]);
+        if (model.Rows.Count != 4) throw new Exception("Group expansion failed");
+        model.Update(new(time.AddSeconds(62), [], rates, null), [new("First", null), new("Second", null)]);
+        window.UpdateLayout();
+        if (table.ActualHeight != height) throw new Exception("Footer shifted");
+        Console.WriteLine("Verified stable footer, default ordering, low traffic filter and grouped PIDs.");
         model.SortCommand.Execute("up");
         if (model.Rows[0].Pid != 200) throw new Exception("Sort failed");
         model.Search = "alpha";
@@ -77,7 +94,7 @@ internal static class Program
         dialog.ShowDialog();
         if (dialog.Result?.Limits is not { Download: 50, Upload: 12.5m }) throw new Exception("Editor failed");
         model.ShowCommand.Execute("limited");
-        if (model.Rows.Length != 0) throw new Exception("Rule filter failed");
+        if (model.Rows.Count != 0) throw new Exception("Rule filter failed");
         window.Close();
         app.Shutdown();
         Console.WriteLine("Verified WPF table, eligibility, search, sort, units, filters and limit editor.");

@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -31,18 +32,22 @@ public sealed partial class ActiveRule(ProcessRate target, RateLimits limits) : 
 public sealed record ProcessRow(ProcessRate Process, ProcessDetails Details, ActiveRule? Rule, string Unit, bool Admin)
 {
     public int Pid => Process.Pid;
+    public int GroupSize { get; init; }
+    public bool Expanded { get; init; }
+    public string PidLabel => GroupSize > 1 ? $"{GroupSize}개" : Pid.ToString();
     public string File => Process.Name == "식별 불가" ? "—" : Process.Name + ".exe";
     public string Down => DisplayRate.Format(Process.DownloadMbps, Unit, true);
     public string Up => DisplayRate.Format(Process.UploadMbps, Unit, true);
     public bool Active => Rule != null;
-    public bool CanEdit => Active || (Admin && Process.CanLimit);
-    public string Action => Active ? "편집" : CanEdit ? "제한 설정" : "제한 불가";
-    public string Hint => Rule?.Status ?? (!Admin ? "관리자 권한이 필요합니다." :
+    public bool CanEdit => GroupSize > 1 || Active || (Admin && Process.CanLimit);
+    public string Action => GroupSize > 1 ? (Expanded ? "접기" : "펼치기") : Active ? "편집" : CanEdit ? "제한 설정" : "제한 불가";
+    public string Hint => GroupSize > 1 ? "같은 실행 파일명으로 묶은 합계입니다. 제한은 개별 PID에만 적용합니다." : Rule?.Status ?? (!Admin ? "관리자 권한이 필요합니다." :
         !Process.CanLimit ? "보호된 프로세스이거나 대상을 확인할 수 없습니다." : "TCP 속도 제한 설정");
     public string Limit
     {
         get
         {
+            if (GroupSize > 1) return "합계";
             if (Rule == null)
             {
                 return Process.CanLimit ? "무제한" : "—";
@@ -66,18 +71,22 @@ public sealed partial class MainViewModel(
     private readonly Dictionary<int, (ProcessRate Rate, ProcessDetails Details)> _recent = [];
     private readonly TrafficHistory _history = new();
     private DateTime _time;
-    private string _sort = "down";
+    private readonly Dictionary<int, DateTime> _busy = [];
+    private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<string> _order = [];
+    private string _sort = "";
     private bool _descending = true;
 
+    [ObservableProperty] private string _updateStatus = "";
     [ObservableProperty] private string _limitStatus = "";
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private string _unit = "Mbps";
-    [ObservableProperty] private string _filter = "all";
+    [ObservableProperty] private string _filter = "main";
     [ObservableProperty] private string _allText = "전체";
     [ObservableProperty] private string _liveText = "통신 중";
     [ObservableProperty] private string _limitedText = "제한 중";
     [ObservableProperty] private string _summary = "측정 준비 중";
-    [ObservableProperty] private string _downHeader = "다운로드 (Mbps) ↓";
+    [ObservableProperty] private string _downHeader = "다운로드 (Mbps)";
     [ObservableProperty] private string _upHeader = "업로드 (Mbps)";
     [ObservableProperty] private string _download = "—";
     [ObservableProperty] private string _upload = "—";
@@ -86,7 +95,7 @@ public sealed partial class MainViewModel(
     [ObservableProperty] private RatePoint[] _historyPoints = [];
     [ObservableProperty] private string _status = "측정 준비 중";
     [ObservableProperty] private string _message = "약 3초 후 첫 측정값이 표시됩니다.";
-    [ObservableProperty] private ProcessRow[] _rows = [];
+    public ObservableCollection<ProcessRow> Rows { get; } = [];
 
     public string[] Units { get; } = ["Mbps", "MB/s", "Kbps"];
     partial void OnSearchChanged(string value) => Refresh();
@@ -103,8 +112,15 @@ public sealed partial class MainViewModel(
     [RelayCommand]
     private void Sort(string column)
     {
-        _descending = column != _sort || !_descending;
-        _sort = column;
+        if (column == _sort && !_descending)
+        {
+            _sort = "";
+        }
+        else
+        {
+            _descending = column != _sort;
+            _sort = column;
+        }
         Refresh();
     }
 
@@ -122,15 +138,74 @@ public sealed partial class MainViewModel(
         UpHeader = $"업로드 ({Unit})" + (_sort == "up" ? arrow : "");
         string query = Search.Trim();
         bool Match(string value) => value.Contains(query, StringComparison.OrdinalIgnoreCase);
-        Rows = rows.Where(r => (Filter == "all" || (Filter == "live" ? Live(r) : r.Active)) &&
+        var names = rows.Select(r => r.Process.Name.ToUpperInvariant()).ToHashSet();
+        _order.RemoveAll(name => !names.Contains(name));
+        _expanded.RemoveWhere(name => !names.Contains(name));
+        foreach (var name in rows.OrderByDescending(r => r.Process.DownloadMbps + r.Process.UploadMbps)
+            .Select(r => r.Process.Name.ToUpperInvariant()).Distinct().Except(_order).ToArray())
+        {
+            _order.Add(name);
+        }
+        var rank = _order.Select((name, i) => (name, i)).ToDictionary(e => e.name, e => e.i);
+        bool Include(ProcessRow r) => Filter switch
+        {
+            "main" => query.Length > 0 || r.Active || _busy.ContainsKey(r.Pid),
+            "live" => Live(r),
+            "limited" => r.Active,
+            _ => true
+        };
+        var filtered = rows.Where(r => Include(r) &&
                 (Match(r.File) || Match(r.Details.Title) || Match(r.Pid.ToString())))
-            .OrderBy(r => (_descending ? -1 : 1) * (_sort == "down" ? r.Process.DownloadMbps : r.Process.UploadMbps))
-            .ThenBy(r => r.Pid).ToArray();
+            .OrderBy(r => r.Pid).ToArray();
+        var groups = filtered.Where(r => !r.Active)
+            .GroupBy(r => r.Process.Name.ToUpperInvariant())
+            .Select(group =>
+            {
+                var first = group.First();
+                if (group.Count() == 1) return new[] { first };
+                var total = first.Process with
+                {
+                    DownloadMbps = group.Sum(r => r.Process.DownloadMbps),
+                    UploadMbps = group.Sum(r => r.Process.UploadMbps)
+                };
+                var header = first with { Process = total, GroupSize = group.Count(), Expanded = _expanded.Contains(group.Key) };
+                return header.Expanded ? group.Prepend(header).ToArray() : [header];
+            });
+        decimal Key(ProcessRow r) => _sort switch
+        {
+            "down" => r.Process.DownloadMbps * (_descending ? -1 : 1),
+            "up" => r.Process.UploadMbps * (_descending ? -1 : 1),
+            _ => rank[r.Process.Name.ToUpperInvariant()]
+        };
+        // 목록을 매초 다시 바인딩하면 스크롤과 포커스가 초기화된다.
+        int index = 0;
+        foreach (var next in filtered.Where(r => r.Active).Concat(groups.OrderBy(g => Key(g[0])).SelectMany(g => g)))
+        {
+            if (index == Rows.Count)
+            {
+                Rows.Add(next);
+            }
+            else if (Rows[index] != next)
+            {
+                Rows[index] = next;
+            }
+            index++;
+        }
+        while (Rows.Count > index)
+        {
+            Rows.RemoveAt(Rows.Count - 1);
+        }
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ConfigureAsync(ProcessRow row)
     {
+        if (row.GroupSize > 1)
+        {
+            if (!_expanded.Add(row.Process.Name)) _expanded.Remove(row.Process.Name);
+            Refresh();
+            return;
+        }
         if (!row.CanEdit || edit(row) is not { } result)
         {
             return;
@@ -268,10 +343,14 @@ public sealed partial class MainViewModel(
             }
         }
         UpdateAdapter();
-        // 최근 15초 내 통신한 PID와 적용 중인 규칙은 유휴 상태에서도 유지한다.
+        // 최근 60초 내 통신한 PID와 적용 중인 규칙은 유휴 상태에서도 유지한다.
         foreach (var (pid, item) in _recent.ToArray())
         {
-            if (_time - item.Rate.Observed > TimeSpan.FromSeconds(15) && !_rules.Any(r => r.Target.Pid == pid))
+            if (_busy.TryGetValue(pid, out var seen) && _time - seen > TimeSpan.FromSeconds(45))
+            {
+                _busy.Remove(pid);
+            }
+            if (_time - item.Rate.Observed > TimeSpan.FromSeconds(60) && !_rules.Any(r => r.Target.Pid == pid))
             {
                 _recent.Remove(pid);
                 continue;
@@ -281,6 +360,10 @@ public sealed partial class MainViewModel(
         for (int i = 0; i < snapshot.Processes.Count; i++)
         {
             var rate = snapshot.Processes[i];
+            if (rate.DownloadMbps + rate.UploadMbps >= 0.01m)
+            {
+                _busy[rate.Pid] = _time;
+            }
             _recent[rate.Pid] = (rate, details[i]);
         }
         Status = snapshot.Warning == null ? "모니터링 중" : "측정 확인 필요";

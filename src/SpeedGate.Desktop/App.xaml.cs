@@ -8,11 +8,17 @@ namespace SpeedGate.Desktop;
 
 public partial class App : Application
 {
+    private readonly CancellationTokenSource _closing = new();
     private TrafficWorker? _worker;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (Updates.StartPrepared())
+        {
+            Shutdown();
+            return;
+        }
         var window = new MainWindow();
         bool ConfirmLimit(string label) => MessageBox.Show(window,
             "관리자 권한이 필요합니다. 확인하면 WinDivert 2.2.2 드라이버를 설치·로드할 수 있습니다.\n\n" +
@@ -39,6 +45,20 @@ public partial class App : Application
         _worker.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
         _ = WatchWorkerAsync(_worker, model);
         window.Show();
+        _ = CheckUpdatesAsync(model, _closing.Token);
+    }
+
+    private static async Task CheckUpdatesAsync(MainViewModel model, CancellationToken stop)
+    {
+        try
+        {
+            model.UpdateStatus = await Task.Run(() => Updates.PrepareAsync(stop), stop);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+        catch (Exception)
+        {
+            model.UpdateStatus = "업데이트 확인 실패 · 현재 버전 유지";
+        }
     }
 
     private static async Task WatchWorkerAsync(TrafficWorker worker, MainViewModel model)
@@ -58,6 +78,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _closing.Cancel();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         _worker?.StopAsync(timeout.Token).GetAwaiter().GetResult();
         _worker?.Dispose();

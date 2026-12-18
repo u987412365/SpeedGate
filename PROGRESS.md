@@ -1,8 +1,10 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-18 (KST) · Phase 5 / 10 · v0.5.0 게시 완료
+마지막 업데이트 2026-12-18 (KST) · Phase 5 / 10 · v0.5.1 검증 중
 
 ## 완료 및 진행 중
+
+- v0.5.1에서 알림 영역 크기 고정, 주요 앱 목록과 PID 그룹, UAC 자동 요청, GitHub 정식 버전 조회와 서명 검증 및 다음 실행 시 적용을 추가했다. 후속 릴리즈는 docs/ARCHITECTURE.md의 서명 절차를 따른다.
 
 - [v0.5.0 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.0)에 커밋 `8bf779c`의 미서명 Windows x64 단일 EXE를 게시했다. SHA-256 `a33fc0ee91c43c02ecae11d8028564ad5ea3fdd4020e4cd4678d2c2507a40bac`가 러너와 GitHub에서 일치한다. 배포 후 일회성 업로드 권한을 제거했다.
 
@@ -35,7 +37,7 @@
 - [v0.2.0 릴리즈](https://github.com/u987412365/SpeedGate/releases/tag/v0.2.0)에 Windows x64 단일 EXE를 게시했다. 코드 서명은 적용하지 않았다. 러너와 GitHub 자산의 SHA-256이 일치한다.
 
 - Phase 1 기반 위에 ETW PID별 송수신량, 어댑터 카운터, 권한 안내 및 한국어 실시간 표를 구현했다. Desktop이 App과 Service를 연결한다. 개발 브랜치는 main 하나다.
-- 공유 서비스의 실제 요청 앱은 구분할 수 없다. 서비스 등록·자동 업데이트는 미구현이다.
+- 공유 서비스의 실제 요청 앱은 구분할 수 없다. 서비스 등록은 미구현이다.
 
 ## 검증 기록
 
