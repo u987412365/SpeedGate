@@ -19,6 +19,82 @@ public class WindowsLimitTests(ITestOutputHelper output)
         }
     }
 
+    [Fact]
+    public async Task ProcessExitCancelsLifetime()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var child = Process.Start(new ProcessStartInfo("cmd.exe", "/d /c more")
+        {
+            UseShellExecute = false,
+            RedirectStandardInput = true
+        })!;
+        using var lifetime = new CancellationTokenSource();
+        using var watch = new ProcessLimiter.ProcessWaitHandle(child.Id, lifetime);
+        Assert.False(lifetime.IsCancellationRequested);
+        child.StandardInput.Close();
+        await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => Task.Delay(3000, lifetime.Token));
+    }
+
+    [Fact]
+    public void SharedUdpPortAcrossFamiliesIsExcluded()
+    {
+        var owners = new Dictionary<ushort, int>();
+        byte[] v4 = [1,0,0,0, 0,0,0,0, 0xC0,1,0,0, 42,0,0,0];
+        UdpEndpoints.Merge(owners, v4, false);
+        Assert.Equal(42, owners[49153]);
+        var v6 = new byte[32];
+        v6[0] = 1;
+        v4.AsSpan(8).CopyTo(v6.AsSpan(24));
+        v6[28] = 43;
+        UdpEndpoints.Merge(owners, v6, true);
+        UdpEndpoints.Merge(owners, v4, false);
+        Assert.Equal(0, owners[49153]);
+        Assert.Equal("inbound and !loopback and udp and udp.SrcPort == 443 and (udp.DstPort == 49153)",
+            Assert.Single(UdpEndpoints.Filters([49153], false)));
+        Assert.Contains("udp.DstPort == 443 and (udp.SrcPort == 49153)", Assert.Single(UdpEndpoints.Filters([49153], true)));
+    }
+
+    [DriverFact]
+    [Trait("Category", "Driver")]
+    public async Task UdpOwnedPortPassesPacedPacketsAndStops()
+    {
+        using var client = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        using var sender = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        var local = (IPEndPoint)client.Client.LocalEndPoint!;
+        var remote = (IPEndPoint)sender.Client.LocalEndPoint!;
+        ushort port = (ushort)local.Port;
+        Assert.Contains(port, UdpEndpoints.Read(Environment.ProcessId));
+        string filter = Assert.Single(UdpEndpoints.Filters([port], false));
+        Assert.True(WinDivertNative.WinDivertHelperCompileFilter(filter, 0, 0, 0, out _, out _));
+        // Windows 루프백은 outbound다. 시험용 송신 포트와 수신 포트만 대상으로 한다.
+        filter = filter.Replace("inbound and !loopback", "outbound and loopback")
+            .Replace("SrcPort == 443", $"SrcPort == {remote.Port}");
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+        var pump = new PacketPump(1);
+        var work = pump.RunAsync([filter], stop.Token);
+        var packet = new byte[1200];
+        try
+        {
+            await Task.Delay(1000, stop.Token);
+            var clock = Stopwatch.StartNew();
+            for (int i = 0; i < 50; i++)
+            {
+                await sender.SendAsync(packet, local, stop.Token);
+                Assert.Equal(packet.Length, (await client.ReceiveAsync(stop.Token)).Buffer.Length);
+            }
+            Assert.True(pump.BytesSent >= 49 * packet.Length);
+            Assert.True(clock.ElapsedMilliseconds >= 400);
+            output.WriteLine($"UDP 1 Mbps, 60000 bytes in {clock.ElapsedMilliseconds} ms");
+        }
+        finally
+        {
+            stop.Cancel();
+            await work.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
+
     [DriverFact]
     [Trait("Category", "Driver")]
     public async Task TwoLoopbackDownloadsShareBudgetAndRelease()

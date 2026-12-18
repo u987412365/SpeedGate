@@ -28,7 +28,7 @@
             </DockPanel>
             <TextBox x:Name="Up" FontSize="17" AutomationProperties.AutomationId="UpLimit" AutomationProperties.Name="업로드 Mbps" MaxLength="12"/>
             <TextBlock x:Name="Help" Foreground="#BBCDE4" Margin="0,19,0,21" TextWrapping="Wrap" LineHeight="21"
-                       Text="선택한 PID의 TCP 연결을 합산해 1~1000 Mbps로 제한합니다. UDP와 QUIC은 제외됩니다."/>
+                       Text="TCP와 전용 UDP 포트의 HTTPS(443)를 합산합니다. Xbox 서비스는 TCP만 지원합니다."/>
             <DockPanel LastChildFill="False">
                 <Button x:Name="Remove" Content="제한 해제" Foreground="#FF9E9E" Style="{StaticResource Flat}" Click="ReleaseLimit"/>
                 <Button x:Name="Apply" DockPanel.Dock="Right" IsDefault="True" AutomationProperties.AutomationId="ApplyLimit"

@@ -44,7 +44,7 @@ public sealed record ProcessRow(ProcessRate Process, ProcessDetails Details, Act
     public string ToggleLabel => Expanded ? "접기" : "펼치기";
     public string Action => Active ? "편집" : CanEdit ? "제한 설정" : "제한 불가";
     public string Hint => GroupSize > 1 ? "같은 실행 파일명으로 묶은 합계입니다. 제한은 개별 PID에만 적용합니다." : Rule?.Status ?? (!Admin ? "관리자 권한이 필요합니다." :
-        !Process.CanLimit ? "보호된 프로세스이거나 대상을 확인할 수 없습니다." : "TCP 속도 제한 설정");
+        !Process.CanLimit ? "보호된 프로세스이거나 대상을 확인할 수 없습니다." : "전송 속도 제한 설정");
     public string Limit
     {
         get
@@ -73,7 +73,7 @@ public sealed partial class MainViewModel(
     private readonly Dictionary<int, (ProcessRate Rate, ProcessDetails Details)> _recent = [];
     private readonly TrafficHistory _history = new();
     private DateTime _time;
-    private readonly Dictionary<int, DateTime> _busy = [];
+    private readonly HashSet<int> _busy = [];
     private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _order = [];
     private string _sort = "";
@@ -129,12 +129,13 @@ public sealed partial class MainViewModel(
     private void Refresh()
     {
         var rows = _recent.Values.Select(item => new ProcessRow(item.Rate, item.Details,
-            _rules.Find(r => r.Target.Pid == item.Rate.Pid), Unit, admin)).ToArray();
+            _rules.Find(r => r.Target.Pid == item.Rate.Pid && r.Target.Name == item.Rate.Name &&
+                (item.Details.Started == null || item.Details.Started <= r.Target.Observed)), Unit, admin)).ToArray();
         static bool Live(ProcessRow row) => row.Process.DownloadMbps > 0 || row.Process.UploadMbps > 0;
         AllText = $"전체  {rows.Length}";
         LiveText = $"통신 중  {rows.Count(Live)}";
         LimitedText = $"제한 중  {_rules.Count}";
-        Summary = $"TCP 제한 {_rules.Count} / 4   ·   전체 어댑터   ·   {_time:HH:mm:ss} 기준";
+        Summary = $"속도 제한 {_rules.Count} / 4   ·   전체 어댑터   ·   {_time:HH:mm:ss} 기준";
         string arrow = _descending ? " ↓" : " ↑";
         DownHeader = $"다운로드 ({Unit})" + (_sort == "down" ? arrow : "");
         UpHeader = $"업로드 ({Unit})" + (_sort == "up" ? arrow : "");
@@ -151,7 +152,7 @@ public sealed partial class MainViewModel(
         var rank = _order.Select((name, i) => (name, i)).ToDictionary(e => e.name, e => e.i);
         bool Include(ProcessRow r) => Filter switch
         {
-            "main" => query.Length > 0 || r.Active || _busy.ContainsKey(r.Pid),
+            "main" => query.Length > 0 || r.Active || _busy.Contains(r.Pid),
             "live" => Live(r),
             "limited" => r.Active,
             _ => true
@@ -244,8 +245,14 @@ public sealed partial class MainViewModel(
         {
             return;
         }
+        if (!_recent.TryGetValue(target.Pid, out var latest) || latest.Rate.Name != target.Name ||
+            latest.Details.Started > target.Observed)
+        {
+            LimitStatus = "제한 취소 · 대상이 종료되거나 변경됐습니다.";
+            return;
+        }
         _rules.Add(rule);
-        _recent.TryAdd(target.Pid, (target with { DownloadMbps = 0, UploadMbps = 0 }, row.Details));
+        _busy.Add(target.Pid);
         LimitStatus = "";
         Refresh();
         var progress = new Progress<string>(text =>
@@ -319,7 +326,7 @@ public sealed partial class MainViewModel(
         }
     }
 
-    public void Update(TrafficSnapshot snapshot, ProcessDetails[] details)
+    public void Update(TrafficSnapshot snapshot, ProcessDetails[] details, IReadOnlySet<int>? ended = null)
     {
         _time = snapshot.SampleTime;
         _rates = snapshot.Adapters;
@@ -345,16 +352,14 @@ public sealed partial class MainViewModel(
             }
         }
         UpdateAdapter();
-        // 최근 60초 내 통신한 PID와 적용 중인 규칙은 유휴 상태에서도 유지한다.
+        // 통신이 없는 동안에도 같은 프로세스의 위치와 주요 앱 분류를 유지한다.
         foreach (var (pid, item) in _recent.ToArray())
         {
-            if (_busy.TryGetValue(pid, out var seen) && _time - seen > TimeSpan.FromSeconds(45))
+            if (ended?.Contains(pid) == true)
             {
-                _busy.Remove(pid);
-            }
-            if (_time - item.Rate.Observed > TimeSpan.FromSeconds(60) && !_rules.Any(r => r.Target.Pid == pid))
-            {
+                _rules.Find(rule => rule.Target.Pid == pid)?.Stop.Cancel();
                 _recent.Remove(pid);
+                _busy.Remove(pid);
                 continue;
             }
             _recent[pid] = (item.Rate with { DownloadMbps = 0, UploadMbps = 0 }, item.Details);
@@ -364,7 +369,7 @@ public sealed partial class MainViewModel(
             var rate = snapshot.Processes[i];
             if (rate.DownloadMbps + rate.UploadMbps >= 0.01m)
             {
-                _busy[rate.Pid] = _time;
+                _busy.Add(rate.Pid);
             }
             _recent[rate.Pid] = (rate, details[i]);
         }

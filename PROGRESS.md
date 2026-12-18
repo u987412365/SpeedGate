@@ -1,9 +1,10 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-18 (KST) · Phase 5 / 10 · v0.5.2 게시 완료
+마지막 업데이트 2026-12-19 (KST) · Phase 5 · v0.5.3 검증 중
 
 ## 완료 및 진행 중
 
+- 일반 앱 TCP와 단독 소유 UDP/443 합산, 종료 신호 취소, 유휴 PID 유지와 아이콘 대체 조회를 구현했다. 실제 Whale 다운로드와 보호 프로세스 아이콘은 사용자 환경 확인이 필요하다.
 - [v0.5.2](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.2) 커밋 `76eb2b6`, SpeedGate.exe SHA-256 `beb0ca0eac2ca106a1ccf8602e150e7c773ad43c1761b984a5218bab5c2cfec1`. 일시적 CLI 인증 오류 해결 후 CI 및 Windows 검증 PASS. 그룹 펼침·접기, 버전, UAC, 아이콘, 실시간 PID, 종료와 ETW 정리를 확인했다. GitHub 해시 일치 및 게시 전후 서명 검증 PASS. 새 버전으로의 자동 업데이트 실환경 시험은 미실시.
 - v0.5.2에서 프로세스 아이콘 왼쪽에 그룹 화살표를 배치했다. 독립 Worker 진입점을 제거했다. 배포명은 SpeedGate.exe로 고정하고 업데이트 캐시는 버전별로 유지한다. v0.5.1 이하는 한 번 수동 다운로드해야 한다.
 

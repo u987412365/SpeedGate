@@ -82,7 +82,17 @@ public static class ProcessLimiter
             }
             try
             {
-                return await TrackAsync(target, xbox, readLimits, report, stop).ConfigureAwait(false);
+                using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(stop);
+                using var exited = new ProcessWaitHandle(pid, lifetime);
+                try
+                {
+                    return await TrackAsync(target, xbox, readLimits, report, lifetime.Token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when ((ex is OperationCanceledException or ArgumentException or InvalidOperationException or Win32Exception)
+                    && target.HasExited)
+                {
+                    return "제한 해제 · 대상 프로세스가 종료됐습니다.";
+                }
             }
             finally
             {
@@ -107,6 +117,33 @@ public static class ProcessLimiter
         }
     }
 
+    internal sealed class ProcessWaitHandle : WaitHandle
+    {
+        private readonly RegisteredWaitHandle? _registration;
+
+        public ProcessWaitHandle(int pid, CancellationTokenSource lifetime)
+        {
+            // SYNCHRONIZE만 요청해 서비스에 전체 접근 권한을 요구하지 않는다.
+            var handle = OpenProcess(0x00100000, false, pid);
+            if (handle.IsInvalid) throw new Win32Exception();
+            SafeWaitHandle = handle;
+            _registration = ThreadPool.RegisterWaitForSingleObject(this, (_, _) =>
+            {
+                try { lifetime.Cancel(); }
+                catch (ObjectDisposedException) { } // 종료와 사용자 해제가 겹쳤다.
+            }, null, Timeout.Infinite, executeOnlyOnce: true);
+        }
+
+        protected override void Dispose(bool explicitDisposing)
+        {
+            if (explicitDisposing) _registration?.Unregister(null);
+            base.Dispose(explicitDisposing);
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern Microsoft.Win32.SafeHandles.SafeWaitHandle OpenProcess(uint access, bool inherit, int pid);
+
     private static async Task<string> TrackAsync(Process target, bool xbox, Func<RateLimits> readLimits,
         Action<string> report, CancellationToken stop)
     {
@@ -115,6 +152,7 @@ public static class ProcessLimiter
         PacketPump? down = null;
         PacketPump? up = null;
         TcpFlow[] active = [];
+        ushort[] activeUdp = [];
         Task? running = null;
         CancellationTokenSource? shutdown = null;
         var idle = Stopwatch.StartNew();
@@ -135,6 +173,7 @@ public static class ProcessLimiter
                 await running!.ConfigureAwait(false);
             }
             active = [];
+            activeUdp = [];
             running = null;
         }
 
@@ -154,6 +193,7 @@ public static class ProcessLimiter
                     return "제한 해제 · 대상 프로세스가 종료됐습니다.";
                 }
                 var flows = TcpConnections.Read(target.Id);
+                ushort[] ports = xbox ? [] : UdpEndpoints.Read(target.Id);
                 using var current = xbox ? TcpConnections.FindService() : Process.GetProcessById(target.Id);
                 if (target.HasExited || current?.Id != target.Id || current.StartTime != started)
                 {
@@ -164,12 +204,17 @@ public static class ProcessLimiter
                     return $"제한 중지 · 대상 TCP 연결 {flows.Length}개 (최대 {MaxFlows}개)";
                 }
 
+                if (ports.Length > 256)
+                {
+                    return "제한 중지 · UDP 포트 256개 초과";
+                }
+                string status = $"TCP {flows.Length}" + (xbox ? "" : $" · UDP/443 포트 {ports.Length}");
                 var requested = readLimits();
                 if (!requested.IsValid)
                 {
                     return "제한 중지 · 잘못된 속도 설정";
                 }
-                if (requested != applied || !active.SequenceEqual(flows))
+                if (requested != applied || !active.SequenceEqual(flows) || !activeUdp.SequenceEqual(ports))
                 {
                     await CloseAsync().ConfigureAwait(false);
                     stop.ThrowIfCancellationRequested();
@@ -181,22 +226,23 @@ public static class ProcessLimiter
                         samples.Clear();
                         period.Restart();
                     }
-                    if (flows.Length > 0 && !target.HasExited)
+                    if ((flows.Length > 0 || ports.Length > 0) && !target.HasExited)
                     {
                         shutdown = CancellationTokenSource.CreateLinkedTokenSource(stop);
                         active = flows;
-                        running = RunDirectionsAsync(active, down, up, shutdown.Token);
+                        activeUdp = ports;
+                        running = RunDirectionsAsync(active, ports, down, up, shutdown.Token);
                     }
                 }
-                if (active.Length == 0)
+                if (active.Length == 0 && activeUdp.Length == 0)
                 {
                     if (idle.Elapsed.TotalSeconds >= 30)
                     {
-                        return "제한 해제 · 30초간 대상 TCP 연결이 없었습니다.";
+                        return "제한 해제 · 30초간 대상 연결이 없었습니다.";
                     }
                     samples.Clear();
                     period.Restart();
-                    report("TCP 연결 대기 중");
+                    report("연결 대기 중");
                 }
                 else
                 {
@@ -207,14 +253,14 @@ public static class ProcessLimiter
                     if (samples.Count == 0)
                     {
                         samples.Enqueue((now, received, sent));
-                        report($"TCP {flows.Length}개 · 측정 중");
+                        report($"{status} · 측정 중");
                     }
                     else if (now - samples.Last().Time >= 1)
                     {
                         var first = samples.Peek();
                         string Rate(PacketPump? pump, long bytes) => pump == null ? "—"
                             : (bytes * 8d / (now - first.Time) / 1_000_000).ToString("F2");
-                        report($"TCP {flows.Length}개 · 경유 ↓{Rate(down, received - first.Down)} ↑{Rate(up, sent - first.Up)} Mbps");
+                        report($"{status} · 경유 ↓{Rate(down, received - first.Down)} ↑{Rate(up, sent - first.Up)} Mbps");
                         samples.Enqueue((now, received, sent));
                         if (samples.Count > 4)
                         {
@@ -231,18 +277,18 @@ public static class ProcessLimiter
         }
     }
 
-    private static async Task RunDirectionsAsync(TcpFlow[] flows, PacketPump? down, PacketPump? up,
+    private static async Task RunDirectionsAsync(TcpFlow[] flows, ushort[] ports, PacketPump? down, PacketPump? up,
         CancellationToken stop)
     {
         using var pair = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var tasks = new List<Task>(2);
         if (down != null)
         {
-            tasks.Add(down.RunAsync(BuildFilters(flows), pair.Token));
+            tasks.Add(down.RunAsync([.. BuildFilters(flows), .. UdpEndpoints.Filters(ports, false)], pair.Token));
         }
         if (up != null)
         {
-            tasks.Add(up.RunAsync(BuildFilters(flows, upload: true), pair.Token));
+            tasks.Add(up.RunAsync([.. BuildFilters(flows, upload: true), .. UdpEndpoints.Filters(ports, true)], pair.Token));
         }
         await Task.WhenAny(tasks).ConfigureAwait(false);
         pair.Cancel();

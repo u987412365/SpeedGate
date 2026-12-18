@@ -22,10 +22,10 @@ public partial class App : Application
         var window = new MainWindow();
         bool ConfirmLimit(string label) => MessageBox.Show(window,
             "관리자 권한이 필요합니다. 확인하면 WinDivert 2.2.2 드라이버를 설치·로드할 수 있습니다.\n\n" +
-            $"{label} Mbps\n선택한 PID의 TCP 연결을 방향별로 합산합니다. " +
-            "같은 PID의 다른 전송도 영향을 받으며 UDP·QUIC은 제외됩니다.\n\n" +
+            $"{label} Mbps\n선택한 PID의 TCP와 전용 포트의 UDP/443을 방향별로 합산합니다. " +
+            "같은 PID의 다른 전송에도 영향을 줍니다. Xbox 서비스는 TCP만 지원합니다.\n\n" +
             "해제하거나 앱을 종료하면 제한이 끝납니다. 드라이버는 재부팅까지 남을 수 있습니다. 계속할까요?",
-            "프로세스별 TCP 제한", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+            "프로세스별 속도 제한", MessageBoxButton.YesNo, MessageBoxImage.Warning,
             MessageBoxResult.No) == MessageBoxResult.Yes;
         using var identity = WindowsIdentity.GetCurrent();
         bool admin = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
@@ -37,10 +37,12 @@ public partial class App : Application
         var model = new MainViewModel(admin, Edit, ConfirmLimit, (target, rates, progress, cancel) =>
             _worker!.LimitAsync(target, rates, progress, cancel));
         window.DataContext = model;
+        var lifetime = new ProcessLifetime();
         _worker = new TrafficWorker(snapshot =>
         {
             var details = snapshot.Processes.Select(ProcessDetails.Read).ToArray();
-            Dispatcher.InvokeAsync(() => model.Update(snapshot, details));
+            var ended = lifetime.Update(snapshot, details);
+            Dispatcher.InvokeAsync(() => model.Update(snapshot, details, ended));
         });
         _worker.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
         _ = WatchWorkerAsync(_worker, model);

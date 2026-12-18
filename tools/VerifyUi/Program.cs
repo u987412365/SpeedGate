@@ -92,7 +92,19 @@ internal static class Program
         if (model.Rows.Count != 4) throw new Exception("Group expansion failed");
         Toggle();
         if (model.Rows.Count != 2) throw new Exception("Group collapse failed");
-        model.Update(new(time.AddSeconds(62), [], rates, null), [new("First", null), new("Second", null)]);
+        model.Update(new(time.AddSeconds(62), [], [], null), []);
+        if (model.Rows.Count != 2 || model.Rows[0].GroupSize != 2 || model.Rows.Any(r => r.Process.DownloadMbps != 0))
+            throw new Exception("Idle process retention failed");
+        model.Update(new(time.AddSeconds(63), [], rates, null), [new("First", null), new("Second", null)],
+            new HashSet<int> { 300, 400 });
+        var lifetime = new ProcessLifetime();
+        lifetime.Update(new(time, [], rates, null), [new("First", null), new("Second", null)]);
+        var reused = lifetime.Update(new(time.AddSeconds(1), [], [rates[0]], null),
+            [new("First", null) { Started = time.AddMilliseconds(1) }]);
+        if (!reused.Contains(100)) throw new Exception("PID reuse missed");
+        var local = ProcessDetails.Read(new(Environment.ProcessId, "VerifyUi", 0, 0, DateTime.Now, false));
+        if (local.Icon == null || !local.Icon.IsFrozen) throw new Exception("Process icon missing");
+        Console.WriteLine("Verified idle retention, PID replacement and frozen process icon.");
         window.UpdateLayout();
         if (table.ActualHeight != height) throw new Exception("Footer shifted");
         Console.WriteLine("Verified stable footer, default ordering, low traffic filter and grouped PIDs.");
