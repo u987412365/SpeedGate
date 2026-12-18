@@ -1,8 +1,11 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-18 (KST) · Phase 5 / 10 · v0.5.1 검증 중
+마지막 업데이트 2026-12-18 (KST) · Phase 5 / 10 · v0.5.1 게시 완료
 
 ## 완료 및 진행 중
+
+- [v0.5.1](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.1) 단일 EXE 게시 완료. 커밋 `db66a9c`, SHA-256 `047d7ad76cd7a36cd91fbf8e71b3b8f68795faaa26ddc4ba1b0a01ad511c33b7`. 게시 전후 앱의 공개키로 릴리즈 메타데이터 서명을 검증했다. Windows 게시자 서명은 미적용이다.
+- 최초 Windows 시험에서 그룹명 대소문자 비교로 펼침이 취소되던 오류를 발견해 수정했다. 다음 릴리즈 전 저장소 외부의 서명 개인키 보관 상태를 확인한다.
 
 - v0.5.1에서 알림 영역 크기 고정, 주요 앱 목록과 PID 그룹, UAC 자동 요청, GitHub 정식 버전 조회와 서명 검증 및 다음 실행 시 적용을 추가했다. 후속 릴리즈는 docs/ARCHITECTURE.md의 서명 절차를 따른다.
 
@@ -46,6 +49,8 @@
 | [v0.4.0 CI](https://github.com/u987412365/SpeedGate/actions/runs/50169690036) 및 [Windows 실행 시험](https://github.com/u987412365/SpeedGate/actions/runs/50169691687) | PASS | 일반 67건, 드라이버 통합 1건. 루프백 동시 전송 50/10 설정에서 49.98/8.78 Mbps. EXE 버전, 입력란 편집, PID, 정상 종료와 ETW 정리, 어댑터 복원 확인 |
 | [v0.5.0 CI](https://github.com/u987412365/SpeedGate/actions/runs/50175849261) 및 [Windows 검증](https://github.com/u987412365/SpeedGate/actions/runs/50175850640) | PASS | 일반 73건, 최소 크기 WPF 목록·검색·정렬·단위·필터·보호 대상·설정 창, EXE 버전과 ICO 10개 프레임, 실시간 PID 검색, 종료 및 ETW 정리, 어댑터 복원 |
 | v0.5.0 드라이버 및 사용자 PC | NOT TESTED | 드라이버 통합 시험 1건 제외. 실제 Xbox 제한과 해제, Windows 10/11 배율별 화면 확인 필요 |
+| [v0.5.1 CI](https://github.com/u987412365/SpeedGate/actions/runs/50258607636) 및 [Windows 검증](https://github.com/u987412365/SpeedGate/actions/runs/50258607925) | PASS | 알림 레이아웃, 필터·정렬·묶음과 펼침, 관리자 요청 매니페스트, EXE 실행 및 종료, 서명·변조 검사 |
+| v0.5.1 사용자 PC | NOT TESTED | 실제 UAC 승인·취소, 다음 서명 릴리즈 자동 다운로드와 재실행 전환 |
 | v0.5.0 Linux | PASS | Debug 및 Release 빌드, Core 34건과 Network 39건 통과 |
 | v0.4.0 Linux | PASS | Debug 및 Release 빌드 및 Core 28건, Network 39건 통과 |
 | v0.4.0 사용자 PC | NOT TESTED | 여러 실제 앱, 장시간 부하, 강제 종료 후 복구 |
