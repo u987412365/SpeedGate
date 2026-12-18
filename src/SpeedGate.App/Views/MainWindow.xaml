@@ -80,7 +80,7 @@
                     <Image x:Name="Brand" Source="/SpeedGate.App;component/Resources/SpeedGate.png" Width="32" Height="32"
                            AutomationProperties.AutomationId="BrandIcon" AutomationProperties.Name="SpeedGate 아이콘" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <TextBlock VerticalAlignment="Center" Margin="9,0,0,0">
-                        <Run Text="SpeedGate" FontWeight="Bold" FontSize="21"/>
+                        <Run Text="SpeedGate&#x2009;" FontWeight="Bold" FontSize="21"/>
                         <Run Text="{Binding VersionLabel, Mode=OneWay}" FontSize="12" Foreground="{StaticResource Muted}" BaselineAlignment="Baseline"/>
                     </TextBlock>
                 </StackPanel>

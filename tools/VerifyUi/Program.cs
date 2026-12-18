@@ -50,25 +50,37 @@ internal static class Program
         };
         bool installed = false;
         UpdateWindow Prompt() => new(new Version(1, 2, 3), string.Join("\n", Enumerable.Repeat("변경 내용", 80)),
-            _ => { installed = true; return Task.CompletedTask; });
+            (_, _) => { installed = true; return Task.CompletedTask; });
         var skipped = Prompt();
         skipped.ContentRendered += (_, _) => skipped.Close();
         if (skipped.ShowDialog() == true || installed) throw new Exception("Update dismiss failed");
         var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var prompt = new UpdateWindow(new Version(1, 2, 3), string.Join("\n", Enumerable.Repeat("변경 내용", 80)),
-            _ => { installed = true; return pending.Task; });
+            (progress, _) => { installed = true; progress.Report(42); return pending.Task; })
+            { Width = 420, Height = 340 };
         prompt.ContentRendered += (_, _) =>
         {
             if (((ScrollViewer)prompt.FindName("Scroller")).ScrollableHeight <= 0)
                 throw new Exception("Notes not scrollable");
+            var title = (TextBlock)prompt.FindName("Heading");
+            var notice = (TextBlock)prompt.FindName("Notice");
+            if (title.TranslatePoint(new Point(0, title.ActualHeight), notice).Y > 0)
+                throw new Exception("Update heading overlaps notice");
             var install = (Button)prompt.FindName("Install");
             install.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             prompt.Close();
             if (!prompt.IsVisible || install.IsEnabled) throw new Exception("Update interrupted");
-            pending.SetResult();
+            prompt.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+            {
+                var bar = (ProgressBar)prompt.FindName("DownloadProgress");
+                if (!bar.IsVisible || bar.Value != 42 || !((TextBlock)prompt.FindName("Status")).Text.Contains("42%"))
+                    throw new Exception("Download progress missing");
+                Console.WriteLine("Verified heading separation and download progress at 42%.");
+                pending.SetResult();
+            }));
         };
         if (prompt.ShowDialog() != true || !installed) throw new Exception("Update confirmation failed");
-        var failed = new UpdateWindow(new Version(1, 2, 3), "test", _ => Task.FromException(new IOException()));
+        var failed = new UpdateWindow(new Version(1, 2, 3), "test", (_, _) => Task.FromException(new IOException()));
         failed.ContentRendered += (_, _) =>
         {
             var retry = (Button)failed.FindName("Install");

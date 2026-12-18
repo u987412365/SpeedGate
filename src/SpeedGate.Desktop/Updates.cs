@@ -84,7 +84,7 @@ internal static class Updates
         return new Offer(update, size, notes);
     }
 
-    public static async Task InstallAsync(Offer offer, CancellationToken token)
+    public static async Task InstallAsync(Offer offer, IProgress<int> progress, CancellationToken token)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromMinutes(3));
@@ -105,11 +105,18 @@ internal static class Updates
             {
                 using var input = await response.Content.ReadAsStreamAsync(ct);
                 byte[] buffer = new byte[81920];
+                int lastPercent = 0;
                 int read;
                 while ((read = await input.ReadAsync(buffer, ct)) != 0)
                 {
                     if (file.Length + read > size) throw new InvalidDataException();
                     await file.WriteAsync(buffer.AsMemory(0, read), ct);
+                    int percent = (int)(file.Position * 100 / size);
+                    if (percent > lastPercent)
+                    {
+                        lastPercent = percent;
+                        progress.Report(percent);
+                    }
                 }
                 file.Position = 0;
                 if (file.Length != size || !update.Matches(file)) throw new InvalidDataException();

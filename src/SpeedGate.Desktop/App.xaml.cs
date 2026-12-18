@@ -37,7 +37,7 @@ public partial class App : Application
             }
             if (offer == null) break;
             var prompt = new UpdateWindow(offer.Update.Version, offer.Notes,
-                token => Task.Run(() => Updates.InstallAsync(offer, token), token));
+                (progress, token) => Task.Run(() => Updates.InstallAsync(offer, progress, token), token));
             prompt.ShowDialog();
             Shutdown();
             return;
