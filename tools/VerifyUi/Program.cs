@@ -48,6 +48,21 @@ internal static class Program
         {
             Source = new Uri("/SpeedGate.App;component/Resources/Dark.xaml", UriKind.Relative)
         };
+        bool installed = false;
+        UpdateWindow Prompt() => new(new Version(1, 2, 3), string.Join("\n", Enumerable.Repeat("변경 내용", 80)),
+            _ => { installed = true; return Task.CompletedTask; });
+        var skipped = Prompt();
+        skipped.ContentRendered += (_, _) => skipped.Close();
+        if (skipped.ShowDialog() == true || installed) throw new Exception("Update dismiss failed");
+        var prompt = Prompt();
+        prompt.ContentRendered += (_, _) =>
+        {
+            if (((ScrollViewer)prompt.FindName("Scroller")).ScrollableHeight <= 0)
+                throw new Exception("Notes not scrollable");
+            ((Button)prompt.FindName("Install")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        };
+        if (prompt.ShowDialog() != true || !installed) throw new Exception("Update confirmation failed");
+        Console.WriteLine("Verified mandatory update dialog, scroll and confirmation.");
         var window = new MainWindow { Width = 900, Height = 550 };
         var model = new MainViewModel(true, _ => null, _ => false,
             (_, _, _, _) => throw new InvalidOperationException("Unexpected driver invocation"));
@@ -92,6 +107,16 @@ internal static class Program
         if (model.Rows.Count != 4) throw new Exception("Group expansion failed");
         Toggle();
         if (model.Rows.Count != 2) throw new Exception("Group collapse failed");
+        ProcessRate[]? applied = null;
+        var selection = new MainViewModel(true, _ => new EditorResult(new(50, 0)), _ => true,
+            (targets, _, _, _) => { applied = targets; return Task.FromResult("done"); });
+        selection.Update(new(time, [], changed, null),
+            [new("Zeta", null), new("alpha", null), new("Zeta", null), new("Noise", null)]);
+        if (selection.Rows[0].Pid != 200 || !selection.Rows[1].IsGroup) throw new Exception("ABC sort failed");
+        selection.ConfigureCommand.Execute(selection.Rows[1]);
+        if (applied == null || !applied.Select(t => t.Pid).SequenceEqual(new[] { 100, 300 }))
+            throw new Exception("Group target set failed");
+        Console.WriteLine("Verified alphabetical order and one group request containing both PIDs.");
         model.Update(new(time.AddSeconds(62), [], [], null), []);
         if (model.Rows.Count != 2 || model.Rows[0].GroupSize != 2 || model.Rows.Any(r => r.Process.DownloadMbps != 0))
             throw new Exception("Idle process retention failed");

@@ -48,31 +48,51 @@ internal static class Updates
         }
     }
 
-    public static async Task<string> PrepareAsync(CancellationToken token)
+    internal sealed record Offer(UpdateSignature Update, long Size, string Notes);
+
+    private static HttpClient CreateClient()
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-        timeout.CancelAfter(TimeSpan.FromMinutes(3));
-        var ct = timeout.Token;
-        using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
         {
             MaxResponseContentBufferSize = 1024 * 1024,
             Timeout = TimeSpan.FromSeconds(20)
         };
         client.DefaultRequestHeaders.UserAgent.ParseAdd($"SpeedGate/{Current}");
+        return client;
+    }
+
+    public static async Task<Offer?> CheckAsync(CancellationToken ct)
+    {
+        using var client = CreateClient();
         using var json = JsonDocument.Parse(await client.GetByteArrayAsync(
             $"https://api.github.com/repos/{Repo}/releases/latest", ct));
         var release = json.RootElement;
         var tag = release.GetProperty("tag_name").GetString();
         if (release.GetProperty("draft").GetBoolean() || release.GetProperty("prerelease").GetBoolean() ||
-            tag is not ['v', ..] || !Version.TryParse(tag[1..], out var next) || next <= Current) return "";
-        var update = UpdateSignature.Read(release.GetProperty("body").GetString() ?? "", Current);
+            tag is not ['v', ..]) throw new InvalidDataException();
+        var body = release.GetProperty("body").GetString() ?? "";
+        var update = UpdateSignature.Read(body, new Version(0, 0, 0));
         if (update == null || tag != $"v{update.Version}") throw new InvalidDataException();
+        if (update.Version <= Current) return null;
         var asset = release.GetProperty("assets").EnumerateArray().Single(a =>
             a.GetProperty("name").GetString() == update.FileName);
         long size = asset.GetProperty("size").GetInt64();
         if (size is <= 0 or > UpdateSignature.MaxBytes ||
             asset.GetProperty("digest").GetString() != $"sha256:{update.Hash}") throw new InvalidDataException();
 
+        string notes = body.Split("### 업데이트 검증", 2)[0].Trim();
+        return new Offer(update, size, notes);
+    }
+
+    public static async Task InstallAsync(Offer offer, CancellationToken token)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromMinutes(3));
+        var ct = timeout.Token;
+        using var client = CreateClient();
+        var (update, size, _) = offer;
+        var next = update.Version;
+        string tag = $"v{next}";
         using var response = await DownloadAsync(client, new Uri(
             $"https://github.com/{Repo}/releases/download/{tag}/{update.FileName}"), ct);
         response.EnsureSuccessStatusCode();
@@ -101,7 +121,8 @@ internal static class Updates
                 await metadata.WriteAsync(System.Text.Encoding.UTF8.GetBytes(update.Stamp), ct);
             }
             File.Move(marker, Path.Combine(dir, Marker), true);
-            return $"{tag} 준비 완료 · 다음 실행에 적용";
+            ct.ThrowIfCancellationRequested();
+            if (!StartPrepared()) throw new InvalidDataException();
         }
         finally
         {

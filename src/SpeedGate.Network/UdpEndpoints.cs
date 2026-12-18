@@ -9,12 +9,14 @@ internal static class UdpEndpoints
 {
     // 이중 스택 소켓과 와일드카드 바인딩 때문에 양쪽 주소 패밀리에서 소유자가
     // 하나인 포트만 사용한다. 원격 HTTPS 포트 외의 UDP는 통과시킨다.
-    internal static ushort[] Read(int pid)
+    internal static ushort[] Read(int pid) => Read(new HashSet<int> { pid });
+
+    internal static ushort[] Read(IReadOnlySet<int> selected)
     {
         var owners = new Dictionary<ushort, int>();
         if (Socket.OSSupportsIPv4) Collect(owners, false);
         if (Socket.OSSupportsIPv6) Collect(owners, true);
-        return owners.Where(p => p.Value == pid && pid > 4).Select(p => p.Key).Order().ToArray();
+        return owners.Where(p => p.Value > 4 && selected.Contains(p.Value)).Select(p => p.Key).Order().ToArray();
     }
 
     private static void Collect(Dictionary<ushort, int> owners, bool ipv6)

@@ -6,8 +6,11 @@ $http = [System.Net.Http.HttpClient]::new()
 $http.Timeout = [TimeSpan]::FromSeconds(10)
 try {
     if (!$app.WaitForInputIdle(30000)) { throw 'App timeout' }
-    Start-Sleep -Seconds 3
-    $app.Refresh()
+    for ($attempt = 0; $attempt -lt 50; $attempt++) {
+        Start-Sleep -Milliseconds 500
+        $app.Refresh()
+        if ($app.MainWindowTitle -eq 'SpeedGate') { break }
+    }
     if ($app.MainWindowTitle -ne 'SpeedGate') { throw 'Missing SpeedGate window' }
     $window = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
     $combo = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants,

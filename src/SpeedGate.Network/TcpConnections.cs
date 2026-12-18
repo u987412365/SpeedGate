@@ -82,21 +82,23 @@ internal static class TcpConnections
         }
     }
 
-    internal static TcpFlow[] Read(int pid)
+    internal static TcpFlow[] Read(int pid) => Read(new HashSet<int> { pid });
+
+    internal static TcpFlow[] Read(IReadOnlySet<int> owners)
     {
         var flows = new List<TcpFlow>();
         if (Socket.OSSupportsIPv4)
         {
-            ReadTable(false, pid, flows);
+            ReadTable(false, owners, flows);
         }
         if (Socket.OSSupportsIPv6)
         {
-            ReadTable(true, pid, flows);
+            ReadTable(true, owners, flows);
         }
         return flows.Distinct().OrderBy(f => f.LocalPort).ThenBy(f => f.Match, StringComparer.Ordinal).ToArray();
     }
 
-    private static void ReadTable(bool ipv6, int pid, List<TcpFlow> flows)
+    private static void ReadTable(bool ipv6, IReadOnlySet<int> owners, List<TcpFlow> flows)
     {
         int size = 0;
         byte[]? buffer = null;
@@ -121,7 +123,9 @@ internal static class TcpConnections
             }
             for (int i = 0; i < count; i++)
             {
-                if (Parse(buffer.AsSpan(4 + i * stride, stride), ipv6, pid) is { } flow)
+                var row = buffer.AsSpan(4 + i * stride, stride);
+                int pid = BinaryPrimitives.ReadInt32LittleEndian(row[^4..]);
+                if (owners.Contains(pid) && Parse(row, ipv6, pid) is { } flow)
                 {
                     flows.Add(flow);
                 }

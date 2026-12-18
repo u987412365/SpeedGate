@@ -9,6 +9,8 @@ jobs:
   verify:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
+    permissions:
+      contents: write
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -24,10 +26,10 @@ jobs:
           if ($signature.Status -ne 'Valid') { throw "Driver signature: $($signature.Status)" }
           if ((Get-FileHash "$dir/WinDivert64.sys").Hash -ne '8DA085332782708D8767BCACE5327A6EC7283C17CFB85E40B03CD2323A90DDC2') { throw 'Driver hash mismatch' }
           if ((Get-FileHash "$dir/WinDivert.dll").Hash -ne 'C1E060EE19444A259B2162F8AF0F3FE8C4428A1C6F694DCE20DE194AC8D7D9A2') { throw 'DLL hash mismatch' }
-      - name: Verify isolated UDP pacing and cleanup
+      - name: Verify shared TCP budget across streams
         env:
           SPEEDGATE_TEST_DRIVER: "1"
-        run: dotnet test tests/SpeedGate.Network.Tests -c Release --filter FullyQualifiedName~UdpOwnedPort --logger "console;verbosity=detailed"
+        run: dotnet test tests/SpeedGate.Network.Tests -c Release --filter FullyQualifiedName~TwoLoopbackDownloads --logger "console;verbosity=detailed"
       - name: Verify WPF dashboard and editor without loading the driver
         run: dotnet run --project tools/VerifyUi -c Release
       - run: dotnet publish src/SpeedGate.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -o artifacts/win-x64
@@ -44,3 +46,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Icon resource verification failed' }
           ./tools/Test-Desktop.ps1 -File $file
           (Get-FileHash $file).Hash
+      - name: Attach verified executable to v0.5.4 draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json |
+            Where-Object { $_.draft -and $_.tag_name -eq 'v0.5.4' -and $_.target_commitish -eq $env:GITHUB_SHA }
+          if (!$release) { throw 'Missing draft for this exact commit' }
+          gh release upload v0.5.4 artifacts/win-x64/SpeedGate.exe

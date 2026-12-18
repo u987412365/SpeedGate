@@ -9,13 +9,14 @@ namespace SpeedGate.App.ViewModels;
 
 public sealed record AdapterOption(string? Id, string Label);
 
-public sealed partial class ActiveRule(ProcessRate target, RateLimits limits) : ObservableObject
+public sealed partial class ActiveRule(ProcessRate[] targets, RateLimits limits) : ObservableObject
 {
     private volatile RateLimits _limits = limits;
     public RateLimits Limits => _limits;
-    public ProcessRate Target { get; } = target;
+    public ProcessRate[] Targets { get; private set; } = targets;
+    internal void RemoveTarget(int pid) => Targets = Targets.Where(t => t.Pid != pid).ToArray();
     internal CancellationTokenSource Stop { get; } = new();
-    public string Label => $"{Target.Name} ({Target.Pid})  ·  ↓{Display(Limits.Download)} ↑{Display(Limits.Upload)}";
+    public string Label => $"{Targets[0].Name} (PID {string.Join(", ", Targets.Select(t => t.Pid))}) 합산  ·  ↓{Display(Limits.Download)} ↑{Display(Limits.Upload)}";
     private static string Display(decimal value) => value == 0 ? "무제한" : value.ToString(CultureInfo.InvariantCulture);
 
     [ObservableProperty]
@@ -32,24 +33,28 @@ public sealed partial class ActiveRule(ProcessRate target, RateLimits limits) : 
 public sealed record ProcessRow(ProcessRate Process, ProcessDetails Details, ActiveRule? Rule, string Unit, bool Admin)
 {
     public int Pid => Process.Pid;
-    public int GroupSize { get; init; }
+    public ProcessRate[]? Members { get; init; }
+    public int GroupSize => Members?.Length ?? 0;
+    public string TargetLabel => string.Join(", ", (Rule?.Targets ?? Members ?? [Process]).Select(t => t.Pid));
     public bool Expanded { get; init; }
     public string PidLabel => GroupSize > 1 ? $"{GroupSize}개" : Pid.ToString();
     public string File => Process.Name == "식별 불가" ? "—" : Process.Name + ".exe";
     public string Down => DisplayRate.Format(Process.DownloadMbps, Unit, true);
     public string Up => DisplayRate.Format(Process.UploadMbps, Unit, true);
     public bool Active => Rule != null;
-    public bool CanEdit => GroupSize > 1 || Active || (Admin && Process.CanLimit);
+    public bool CanEdit => Active || (Admin && Process.CanLimit && (Members?.All(t => t.CanLimit) ?? true));
     public bool IsGroup => GroupSize > 1;
     public string ToggleLabel => Expanded ? "접기" : "펼치기";
-    public string Action => Active ? "편집" : CanEdit ? "제한 설정" : "제한 불가";
-    public string Hint => GroupSize > 1 ? "같은 실행 파일명으로 묶은 합계입니다. 제한은 개별 PID에만 적용합니다." : Rule?.Status ?? (!Admin ? "관리자 권한이 필요합니다." :
+    public string Action => !CanEdit ? "제한 불가" : Active
+        ? (Rule!.Targets.Length > 1 ? "그룹 편집" : "편집")
+        : (IsGroup ? "그룹 제한" : "제한 설정");
+    public string Hint => GroupSize > 1 ? "현재 그룹의 PID가 한도를 공유합니다. 보호된 대상이 포함되면 개별 설정을 사용하세요." : Rule?.Status ?? (!Admin ? "관리자 권한이 필요합니다." :
         !Process.CanLimit ? "보호된 프로세스이거나 대상을 확인할 수 없습니다." : "전송 속도 제한 설정");
     public string Limit
     {
         get
         {
-            if (GroupSize > 1) return "합계";
+            if (IsGroup && !Active) return "합계";
             if (Rule == null)
             {
                 return Process.CanLimit ? "무제한" : "—";
@@ -65,7 +70,7 @@ public sealed record EditorResult(RateLimits? Limits);
 
 public sealed partial class MainViewModel(
     bool admin, Func<ProcessRow, EditorResult?> edit, Func<string, bool> confirm,
-    Func<ProcessRate, Func<RateLimits>, IProgress<string>, CancellationToken, Task<string>> limit) : ObservableObject
+    Func<ProcessRate[], Func<RateLimits>, IProgress<string>, CancellationToken, Task<string>> limit) : ObservableObject
 {
     public string VersionLabel => $"v{typeof(MainViewModel).Assembly.GetName().Version!.ToString(3)}";
     public string Privilege => admin ? "관리자 권한" : "일반 권한";
@@ -75,11 +80,9 @@ public sealed partial class MainViewModel(
     private DateTime _time;
     private readonly HashSet<int> _busy = [];
     private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<string> _order = [];
     private string _sort = "";
     private bool _descending = true;
 
-    [ObservableProperty] private string _updateStatus = "";
     [ObservableProperty] private string _limitStatus = "";
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private string _unit = "Mbps";
@@ -129,8 +132,8 @@ public sealed partial class MainViewModel(
     private void Refresh()
     {
         var rows = _recent.Values.Select(item => new ProcessRow(item.Rate, item.Details,
-            _rules.Find(r => r.Target.Pid == item.Rate.Pid && r.Target.Name == item.Rate.Name &&
-                (item.Details.Started == null || item.Details.Started <= r.Target.Observed)), Unit, admin)).ToArray();
+            _rules.Find(r => r.Targets.Any(t => t.Pid == item.Rate.Pid && t.Name == item.Rate.Name &&
+                (item.Details.Started == null || item.Details.Started <= t.Observed))), Unit, admin)).ToArray();
         static bool Live(ProcessRow row) => row.Process.DownloadMbps > 0 || row.Process.UploadMbps > 0;
         AllText = $"전체  {rows.Length}";
         LiveText = $"통신 중  {rows.Count(Live)}";
@@ -142,14 +145,7 @@ public sealed partial class MainViewModel(
         string query = Search.Trim();
         bool Match(string value) => value.Contains(query, StringComparison.OrdinalIgnoreCase);
         var names = rows.Select(r => r.Process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        _order.RemoveAll(name => !names.Contains(name));
         _expanded.RemoveWhere(name => !names.Contains(name));
-        foreach (var name in rows.OrderByDescending(r => r.Process.DownloadMbps + r.Process.UploadMbps)
-            .Select(r => r.Process.Name.ToUpperInvariant()).Distinct().Except(_order).ToArray())
-        {
-            _order.Add(name);
-        }
-        var rank = _order.Select((name, i) => (name, i)).ToDictionary(e => e.name, e => e.i);
         bool Include(ProcessRow r) => Filter switch
         {
             "main" => query.Length > 0 || r.Active || _busy.Contains(r.Pid),
@@ -160,8 +156,7 @@ public sealed partial class MainViewModel(
         var filtered = rows.Where(r => Include(r) &&
                 (Match(r.File) || Match(r.Details.Title) || Match(r.Pid.ToString())))
             .OrderBy(r => r.Pid).ToArray();
-        var groups = filtered.Where(r => !r.Active)
-            .GroupBy(r => r.Process.Name.ToUpperInvariant())
+        var groups = filtered.GroupBy(r => (Name: r.Process.Name.ToUpperInvariant(), r.Rule))
             .Select(group =>
             {
                 var first = group.First();
@@ -171,18 +166,20 @@ public sealed partial class MainViewModel(
                     DownloadMbps = group.Sum(r => r.Process.DownloadMbps),
                     UploadMbps = group.Sum(r => r.Process.UploadMbps)
                 };
-                var header = first with { Process = total, GroupSize = group.Count(), Expanded = _expanded.Contains(group.Key) };
+                var header = first with { Process = total, Members = group.Select(r => r.Process).ToArray(), Expanded = _expanded.Contains(group.Key.Name) };
                 return header.Expanded ? group.Prepend(header).ToArray() : [header];
             });
         decimal Key(ProcessRow r) => _sort switch
         {
             "down" => r.Process.DownloadMbps * (_descending ? -1 : 1),
             "up" => r.Process.UploadMbps * (_descending ? -1 : 1),
-            _ => rank[r.Process.Name.ToUpperInvariant()]
+            _ => 0
         };
         // 목록을 매초 다시 바인딩하면 스크롤과 포커스가 초기화된다.
         int index = 0;
-        foreach (var next in filtered.Where(r => r.Active).Concat(groups.OrderBy(g => Key(g[0])).SelectMany(g => g)))
+        foreach (var next in groups.OrderBy(g => Key(g[0]))
+            .ThenBy(g => g[0].Details.Title, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(g => g[0].Pid).SelectMany(g => g))
         {
             if (index == Rows.Count)
             {
@@ -200,15 +197,16 @@ public sealed partial class MainViewModel(
         }
     }
 
+    [RelayCommand]
+    private void ToggleGroup(ProcessRow row)
+    {
+        if (!_expanded.Add(row.Process.Name)) _expanded.Remove(row.Process.Name);
+        Refresh();
+    }
+
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ConfigureAsync(ProcessRow row)
     {
-        if (row.GroupSize > 1)
-        {
-            if (!_expanded.Add(row.Process.Name)) _expanded.Remove(row.Process.Name);
-            Refresh();
-            return;
-        }
         if (!row.CanEdit || edit(row) is not { } result)
         {
             return;
@@ -234,25 +232,26 @@ public sealed partial class MainViewModel(
             Refresh();
             return;
         }
-        if (result.Limits == null || _rules.Count >= 4 || _rules.Any(r => r.Target.Pid == target.Pid))
+        ProcessRate[] targets = row.Members ?? [target];
+        if (result.Limits == null || _rules.Count >= 4 || _rules.Any(r => r.Targets.Any(t => targets.Any(x => x.Pid == t.Pid))))
         {
-            LimitStatus = "서로 다른 PID를 최대 4개까지 제한할 수 있습니다.";
+            LimitStatus = "중복 없이 최대 4개 규칙을 적용할 수 있습니다.";
             return;
         }
-        var rule = new ActiveRule(target, result.Limits);
+        var rule = new ActiveRule(targets, result.Limits);
         using var cancel = rule.Stop;
         if (!confirm(rule.Label))
         {
             return;
         }
-        if (!_recent.TryGetValue(target.Pid, out var latest) || latest.Rate.Name != target.Name ||
-            latest.Details.Started > target.Observed)
+        if (targets.Any(t => !_recent.TryGetValue(t.Pid, out var latest) || latest.Rate.Name != t.Name ||
+            latest.Details.Started > t.Observed))
         {
             LimitStatus = "제한 취소 · 대상이 종료되거나 변경됐습니다.";
             return;
         }
         _rules.Add(rule);
-        _busy.Add(target.Pid);
+        foreach (var t in targets) _busy.Add(t.Pid);
         LimitStatus = "";
         Refresh();
         var progress = new Progress<string>(text =>
@@ -265,7 +264,7 @@ public sealed partial class MainViewModel(
         try
         {
             LimitStatus = $"{target.Name} ({target.Pid}) · " +
-                await limit(target, () => rule.Limits, progress, cancel.Token);
+                await limit(targets, () => rule.Limits, progress, cancel.Token);
         }
         catch (Exception)
         {
@@ -357,7 +356,11 @@ public sealed partial class MainViewModel(
         {
             if (ended?.Contains(pid) == true)
             {
-                _rules.Find(rule => rule.Target.Pid == pid)?.Stop.Cancel();
+                foreach (var rule in _rules.Where(r => r.Targets.Any(t => t.Pid == pid)))
+                {
+                    if (rule.Targets.Length == 1) rule.Stop.Cancel();
+                    else rule.RemoveTarget(pid);
+                }
                 _recent.Remove(pid);
                 _busy.Remove(pid);
                 continue;

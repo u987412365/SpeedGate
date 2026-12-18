@@ -58,7 +58,7 @@ public static class ProcessLimiter
         }
     }
 
-    public static async Task<string> RunAsync(int pid, string name, DateTime observed,
+    public static async Task<string> RunAsync(IReadOnlyDictionary<int, DateTime> selected, string name,
         Func<RateLimits> readLimits, Action<string> report, CancellationToken stop)
     {
         try
@@ -69,34 +69,78 @@ public static class ProcessLimiter
                 return "제한하려면 앱을 닫고 관리자 권한으로 다시 실행하세요.";
             }
             bool xbox = name.Equals("gamingservicesnet", StringComparison.OrdinalIgnoreCase);
-            using var target = OpenTarget(pid, xbox);
-            if (target == null || !Matches(target, pid, name, observed, xbox))
-            {
-                return "제한 불가 · 보호된 프로세스이거나 대상이 변경됐습니다.";
-            }
-
-            using var single = new Semaphore(1, 1, $@"Global\SpeedGate.TcpLimit.{pid}");
-            if (!single.WaitOne(0))
-            {
-                return "다른 창에서 제한이 실행 중입니다.";
-            }
+            var targets = new Dictionary<int, Process>();
+            var locks = new Dictionary<int, Semaphore>();
+            string? path = null;
             try
             {
-                using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(stop);
-                using var exited = new ProcessWaitHandle(pid, lifetime);
-                try
+                foreach (var (pid, observed) in selected)
                 {
-                    return await TrackAsync(target, xbox, readLimits, report, lifetime.Token).ConfigureAwait(false);
+                    var process = OpenTarget(pid, xbox);
+                    if (process == null) return "제한 불가 · 대상을 찾을 수 없습니다.";
+                    targets.Add(pid, process);
+                    if (!Matches(process, pid, name, observed, xbox))
+                        return "제한 불가 · 보호된 프로세스이거나 대상이 변경됐습니다.";
+                    if (selected.Count > 1)
+                    {
+                        using var query = OpenProcess(0x1000, false, pid);
+                        var buffer = new System.Text.StringBuilder(1024);
+                        int length = buffer.Capacity;
+                        string? image = !query.IsInvalid && QueryFullProcessImageNameW(query, 0, buffer, ref length)
+                            ? buffer.ToString() : null;
+                        path ??= image;
+                        if (string.IsNullOrEmpty(image) || !image.Equals(path, StringComparison.OrdinalIgnoreCase))
+                            return "그룹 제한 불가 · 실행 파일이 다르거나 확인되지 않습니다.";
+                    }
+                    var guard = new Semaphore(1, 1, $@"Global\SpeedGate.TcpLimit.{pid}");
+                    if (!guard.WaitOne(0))
+                    {
+                        guard.Dispose();
+                        return "다른 창에서 제한이 실행 중입니다.";
+                    }
+                    locks.Add(pid, guard);
                 }
-                catch (Exception ex) when ((ex is OperationCanceledException or ArgumentException or InvalidOperationException or Win32Exception)
-                    && target.HasExited)
+
+                // 그룹 구성원이 종료되면 필터를 먼저 닫고 살아 있는 원래 대상만 다시 묶는다.
+                while (targets.Count > 0)
                 {
-                    return "제한 해제 · 대상 프로세스가 종료됐습니다.";
+                    stop.ThrowIfCancellationRequested();
+                    using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(stop);
+                    var watches = new List<ProcessWaitHandle>();
+                    try
+                    {
+                        foreach (int id in targets.Keys) watches.Add(new ProcessWaitHandle(id, lifetime));
+                        return await TrackAsync(targets, xbox, readLimits, report, lifetime.Token).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (ex is OperationCanceledException or ArgumentException or InvalidOperationException or Win32Exception)
+                    {
+                        stop.ThrowIfCancellationRequested();
+                        var ended = targets.Where(t => t.Value.HasExited).Select(t => t.Key).ToArray();
+                        if (ended.Length == 0) throw;
+                        foreach (int id in ended)
+                        {
+                            targets[id].Dispose();
+                            targets.Remove(id);
+                            locks[id].Release();
+                            locks[id].Dispose();
+                            locks.Remove(id);
+                        }
+                    }
+                    finally
+                    {
+                        foreach (var watch in watches) watch.Dispose();
+                    }
                 }
+                return "제한 해제 · 대상 프로세스가 종료됐습니다.";
             }
             finally
             {
-                single.Release();
+                foreach (var guard in locks.Values)
+                {
+                    guard.Release();
+                    guard.Dispose();
+                }
+                foreach (var process in targets.Values) process.Dispose();
             }
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
@@ -144,10 +188,15 @@ public static class ProcessLimiter
     [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
     private static extern Microsoft.Win32.SafeHandles.SafeWaitHandle OpenProcess(uint access, bool inherit, int pid);
 
-    private static async Task<string> TrackAsync(Process target, bool xbox, Func<RateLimits> readLimits,
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling = true)]
+    private static extern bool QueryFullProcessImageNameW(Microsoft.Win32.SafeHandles.SafeWaitHandle process,
+        uint flags, System.Text.StringBuilder path, ref int size);
+
+    private static async Task<string> TrackAsync(Dictionary<int, Process> targets, bool xbox, Func<RateLimits> readLimits,
         Action<string> report, CancellationToken stop)
     {
-        var started = target.StartTime;
+        var owners = targets.Keys.ToHashSet();
+        var starts = targets.ToDictionary(t => t.Key, t => t.Value.StartTime);
         RateLimits? applied = null;
         PacketPump? down = null;
         PacketPump? up = null;
@@ -188,16 +237,14 @@ public static class ProcessLimiter
                     stop.ThrowIfCancellationRequested();
                     return "제한 중지 · 드라이버가 종료됐습니다.";
                 }
-                if (target.HasExited)
+                var flows = TcpConnections.Read(owners);
+                ushort[] ports = xbox ? [] : UdpEndpoints.Read(owners);
+                foreach (var (id, target) in targets)
                 {
-                    return "제한 해제 · 대상 프로세스가 종료됐습니다.";
-                }
-                var flows = TcpConnections.Read(target.Id);
-                ushort[] ports = xbox ? [] : UdpEndpoints.Read(target.Id);
-                using var current = xbox ? TcpConnections.FindService() : Process.GetProcessById(target.Id);
-                if (target.HasExited || current?.Id != target.Id || current.StartTime != started)
-                {
-                    return "제한 해제 · 대상 PID가 변경됐습니다.";
+                    if (target.HasExited) throw new OperationCanceledException();
+                    using var current = xbox ? TcpConnections.FindService() : Process.GetProcessById(id);
+                    if (current?.Id != id || current.StartTime != starts[id])
+                        return "제한 해제 · 대상 PID가 변경됐습니다.";
                 }
                 if (flows.Length > MaxFlows)
                 {
@@ -226,7 +273,7 @@ public static class ProcessLimiter
                         samples.Clear();
                         period.Restart();
                     }
-                    if ((flows.Length > 0 || ports.Length > 0) && !target.HasExited)
+                    if (flows.Length > 0 || ports.Length > 0)
                     {
                         shutdown = CancellationTokenSource.CreateLinkedTokenSource(stop);
                         active = flows;

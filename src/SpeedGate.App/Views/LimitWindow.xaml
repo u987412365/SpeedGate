@@ -13,7 +13,7 @@
                 <Image Source="{Binding Details.Icon}" Width="36" Height="36" Margin="0,0,12,0"/>
                 <StackPanel>
                     <TextBlock Text="{Binding Details.Title}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Style="{StaticResource Caption}"><Run Text="{Binding File, Mode=OneWay}"/> · PID <Run Text="{Binding Pid, Mode=OneWay}"/></TextBlock>
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" MaxHeight="64" ToolTip="{Binding TargetLabel}"><Run Text="{Binding File, Mode=OneWay}"/> · PID <Run Text="{Binding TargetLabel, Mode=OneWay}"/></TextBlock>
                 </StackPanel>
             </DockPanel>
             <Border Height="1" Background="{StaticResource Line}"/>
