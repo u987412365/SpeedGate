@@ -82,6 +82,7 @@ public sealed partial class MainViewModel(
 {
     public string VersionLabel => $"v{typeof(MainViewModel).Assembly.GetName().Version!.ToString(3)}";
     public string Privilege => admin ? "관리자 권한" : "일반 권한";
+    public event Action? LimitApplied;
     private readonly List<ActiveRule> _rules = [];
     private readonly Dictionary<int, (ProcessRate Rate, ProcessDetails Details)> _recent = [];
     private readonly TrafficHistory _history = new();
@@ -185,7 +186,8 @@ public sealed partial class MainViewModel(
         };
         // 목록을 매초 다시 바인딩하면 스크롤과 포커스가 초기화된다.
         int index = 0;
-        foreach (var next in groups.OrderBy(g => Key(g[0]))
+        foreach (var next in groups.OrderByDescending(g => g[0].Rule is { } rule ? _rules.IndexOf(rule) : -1)
+            .ThenBy(g => Key(g[0]))
             .ThenBy(g => g[0].Details.Title, StringComparer.OrdinalIgnoreCase)
             .ThenBy(g => g[0].Pid).SelectMany(g => g))
         {
@@ -262,6 +264,7 @@ public sealed partial class MainViewModel(
         foreach (var t in targets) _busy.Add(t.Pid);
         LimitStatus = "";
         Refresh();
+        if (Rows.FirstOrDefault()?.Rule == rule) LimitApplied?.Invoke();
         var progress = new Progress<string>(text =>
         {
             if (!cancel.IsCancellationRequested)

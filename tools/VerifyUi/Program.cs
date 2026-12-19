@@ -38,7 +38,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        if (args.Length == 1)
+        if (args.Length == 1 && args[0] != "--screenshot")
         {
             VerifyIcon(args[0]);
             return;
@@ -48,6 +48,11 @@ internal static class Program
         {
             Source = new Uri("/SpeedGate.App;component/Resources/Dark.xaml", UriKind.Relative)
         };
+        if (args is ["--screenshot"])
+        {
+            DashboardCapture.Save();
+            return;
+        }
         bool installed = false;
         UpdateWindow Prompt() => new(new Version(1, 2, 3), string.Join("\n", Enumerable.Repeat("변경 내용", 80)),
             (_, _) => { installed = true; return Task.CompletedTask; });

@@ -356,7 +356,7 @@
                                     <DockPanel>
                                         <Border Width="3" Height="32" Margin="-8,0,8,0" CornerRadius="1.5"
                                                 Background="{StaticResource Mint}" Visibility="{Binding Active, Converter={StaticResource VisibleIf}}"/>
-                                        <Grid Width="26">
+                                        <Grid Width="26" Margin="0,0,4,0">
                                             <Button x:Name="GroupToggle" Style="{StaticResource Flat}" Width="24" Height="28" Padding="3"
                                                     ToolTip="{Binding ToggleLabel}" AutomationProperties.Name="{Binding ToggleLabel}"
                                                     Visibility="{Binding IsGroup, Converter={StaticResource VisibleIf}}"
@@ -376,7 +376,7 @@
                                                 </Path>
                                             </Button>
                                         </Grid>
-                                        <Grid Width="24" Height="24" Margin="0,0,8,0">
+                                        <Grid Width="24" Height="24" Margin="0,0,12,0">
                                             <TextBlock Text="▣" FontSize="22" HorizontalAlignment="Center" Foreground="#8297B5">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
@@ -406,10 +406,15 @@
                                 <Button Style="{StaticResource Flat}" Padding="0" Content="{Binding DataContext.UpHeader, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.SortCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="up"/>
                             </DataGridTextColumn.Header>
                         </DataGridTextColumn>
-                        <DataGridTemplateColumn Header="제한 속도" Width="1.55*" MinWidth="170">
+                        <DataGridTemplateColumn Header="제한 속도" Width="1.65*" MinWidth="184">
+                            <DataGridTemplateColumn.HeaderStyle>
+                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                    <Setter Property="Padding" Value="24,0,8,0"/>
+                                </Style>
+                            </DataGridTemplateColumn.HeaderStyle>
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <StackPanel ToolTip="{Binding Rule.Status}">
+                                    <StackPanel Margin="16,0,0,0" ToolTip="{Binding Rule.Status}">
                                         <TextBlock Text="{Binding Limit}" TextWrapping="Wrap" TextTrimming="None">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
