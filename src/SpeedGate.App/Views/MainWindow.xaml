@@ -427,18 +427,40 @@
                                             </Button>
                                         </Grid>
                                         <Grid Width="24" Height="24" Margin="0,0,12,0">
-                                            <TextBlock Text="▣" FontSize="22" HorizontalAlignment="Center" Foreground="#8297B5">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
+                                            <Border CornerRadius="6" BorderThickness="1" BorderBrush="#486789" Background="#203650">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
                                                         <Setter Property="Visibility" Value="Collapsed"/>
-                                                        <Style.Triggers><DataTrigger Binding="{Binding Details.Icon}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Details.Icon}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
                                                     </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
+                                                </Border.Style>
+                                                <UniformGrid Rows="2" Columns="2" Margin="3">
+                                                    <Rectangle Margin="1" RadiusX="1.5" RadiusY="1.5" Fill="#75E3CD"/>
+                                                    <Rectangle Margin="1" RadiusX="1.5" RadiusY="1.5" Fill="#94B8E5"/>
+                                                    <Rectangle Margin="1" RadiusX="1.5" RadiusY="1.5" Fill="#94B8E5"/>
+                                                    <Rectangle Margin="1" RadiusX="1.5" RadiusY="1.5" Fill="#B7B2FA"/>
+                                                </UniformGrid>
+                                            </Border>
                                             <Image Source="{Binding Details.Icon}" RenderOptions.BitmapScalingMode="HighQuality"/>
                                         </Grid>
                                         <StackPanel ToolTip="{Binding Details.Title}">
-                                            <TextBlock Text="{Binding Details.Title}" Foreground="{StaticResource Ink}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <Grid HorizontalAlignment="Left">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Details.Title}" Foreground="{StaticResource Ink}"
+                                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <Path Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                      Width="13" Height="13" Stretch="Uniform" Fill="#FFD357"
+                                                      Visibility="{Binding IsFavorite, Converter={StaticResource VisibleIf}}"
+                                                      ToolTip="즐겨찾기" AutomationProperties.Name="즐겨찾기"
+                                                      Data="M10,0 L13,6.5 20,7.5 15,12.5 16.2,19.5 10,16.2 3.8,19.5 5,12.5 0,7.5 7,6.5 Z"/>
+                                            </Grid>
                                             <TextBlock Text="{Binding File}" FontSize="11" ToolTip="{Binding File}" Style="{StaticResource Caption}"/>
                                         </StackPanel>
                                     </DockPanel>

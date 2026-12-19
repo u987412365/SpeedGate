@@ -40,6 +40,7 @@ public sealed partial class ActiveRule(ProcessRate[] targets, RateLimits limits)
 
 public sealed record ProcessRow(ProcessRate Process, ProcessDetails Details, ActiveRule? Rule, string Unit, bool Admin)
 {
+    public bool IsFavorite { get; init; }
     public string? FavoriteStatus { get; init; }
     public int Pid => Process.Pid;
     public ProcessRate[]? Members { get; init; }
@@ -92,7 +93,7 @@ public sealed partial class MainViewModel(
     private readonly HashSet<int> _busy = [];
     private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
     // Worker는 교체된 집합의 개수만 읽는다.
-    private volatile HashSet<string> _favorites = FavoritePreferences.Load();
+    private volatile Dictionary<string, string> _favorites = FavoritePreferences.Load();
     public bool HasFavorites => _favorites.Count != 0;
     private IReadOnlySet<string>? _runningNames;
     private readonly Dictionary<string, ProcessDetails> _favoriteDetails = new(StringComparer.OrdinalIgnoreCase);
@@ -130,14 +131,13 @@ public sealed partial class MainViewModel(
     [RelayCommand]
     private void Show(string group) => Filter = group;
 
-    internal bool IsFavorite(string name) => _favorites.Contains(name);
-
     [RelayCommand]
-    private void ToggleFavorite(string name)
+    private void ToggleFavorite(ProcessRow row)
     {
+        string name = row.Process.Name;
         if (string.IsNullOrWhiteSpace(name) || name == "식별 불가") return;
-        var updated = new HashSet<string>(_favorites, StringComparer.OrdinalIgnoreCase);
-        bool added = updated.Add(name);
+        var updated = new Dictionary<string, string>(_favorites, StringComparer.OrdinalIgnoreCase);
+        bool added = updated.TryAdd(name, row.Details.Title);
         if (!added)
         {
             updated.Remove(name);
@@ -169,7 +169,8 @@ public sealed partial class MainViewModel(
     {
         var rows = _recent.Values.Select(item => new ProcessRow(item.Rate, item.Details,
             _rules.Find(r => r.Targets.Any(t => t.Pid == item.Rate.Pid && t.Name == item.Rate.Name &&
-                (item.Details.Started == null || item.Details.Started <= t.Observed))), Unit, admin)).ToArray();
+                (item.Details.Started == null || item.Details.Started <= t.Observed))), Unit, admin)
+            { IsFavorite = _favorites.ContainsKey(item.Rate.Name) }).ToArray();
         static bool Live(ProcessRow row) => row.Process.DownloadMbps > 0 || row.Process.UploadMbps > 0;
         AllText = $"전체  {rows.Length}";
         LiveText = $"통신 중  {rows.Count(Live)}";
@@ -182,13 +183,13 @@ public sealed partial class MainViewModel(
         bool Match(string value) => value.Contains(query, StringComparison.OrdinalIgnoreCase);
         foreach (var row in rows)
         {
-            if (IsFavorite(row.Process.Name)) _favoriteDetails[row.Process.Name] = row.Details;
+            if (row.IsFavorite) _favoriteDetails[row.Process.Name] = row.Details;
         }
         var names = rows.Select(r => r.Process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         _expanded.RemoveWhere(name => !names.Contains(name));
         bool Include(ProcessRow r) => Filter switch
         {
-            "favorites" => IsFavorite(r.Process.Name),
+            "favorites" => r.IsFavorite,
             "main" => query.Length > 0 || r.Active || _busy.Contains(r.Pid),
             "live" => Live(r),
             "limited" => r.Active,
@@ -198,10 +199,11 @@ public sealed partial class MainViewModel(
         if (Filter == "favorites")
         {
             // 표시 전용 행은 관측 PID, 통계, 제한 대상에 넣지 않는다.
-            candidates = candidates.Concat(_favorites.Where(name => !names.Contains(name)).Select(name =>
+            candidates = candidates.Concat(_favorites.Keys.Where(name => !names.Contains(name)).Select(name =>
                 new ProcessRow(new(0, name, 0, 0, default, false),
-                    _favoriteDetails.GetValueOrDefault(name) ?? new(name, null), null, Unit, false)
+                    new(_favorites[name], _favoriteDetails.GetValueOrDefault(name)?.Icon), null, Unit, false)
                 {
+                    IsFavorite = true,
                     FavoriteStatus = _runningNames?.Contains(name) switch
                     {
                         true => "실행 중 · 통신 대기",
@@ -428,6 +430,7 @@ public sealed partial class MainViewModel(
             }
             _recent[pid] = (item.Rate with { DownloadMbps = 0, UploadMbps = 0 }, item.Details);
         }
+        Dictionary<string, string>? enriched = null;
         for (int i = 0; i < snapshot.Processes.Count; i++)
         {
             var rate = snapshot.Processes[i];
@@ -435,7 +438,27 @@ public sealed partial class MainViewModel(
             {
                 _busy.Add(rate.Pid);
             }
-            _recent[rate.Pid] = (rate, details[i]);
+            var detail = details[i];
+            if (_favorites.TryGetValue(rate.Name, out string? title))
+            {
+                // 이전 버전에서 등록했거나 당시 표시 이름을 읽지 못한 항목만 보완한다.
+                if (StringComparer.OrdinalIgnoreCase.Equals(title, rate.Name) &&
+                    !StringComparer.OrdinalIgnoreCase.Equals(detail.Title, rate.Name))
+                {
+                    enriched ??= new(_favorites, StringComparer.OrdinalIgnoreCase);
+                    enriched[rate.Name] = detail.Title;
+                }
+                else if (detail.Title == rate.Name)
+                {
+                    detail = detail with { Title = title };
+                }
+            }
+            _recent[rate.Pid] = (rate, detail);
+        }
+        if (enriched != null)
+        {
+            _favorites = enriched;
+            if (!FavoritePreferences.Save(enriched)) LimitStatus = "즐겨찾기 표시 이름 저장 실패";
         }
         Status = snapshot.Warning == null ? "모니터링 중" : "측정 확인 필요";
         HasWarning = snapshot.Warning != null;

@@ -30,11 +30,11 @@ public partial class MainWindow : Window
         // 매초 행이 교체되어도 메뉴를 연 시점의 실행 파일에 적용한다.
         var item = (MenuItem)menu.Items[0];
         string name = row.Process.Name;
-        bool favorite = model.IsFavorite(name);
+        bool favorite = row.IsFavorite;
         item.Icon = favorite ? "★" : "☆";
         item.Header = favorite ? "즐겨찾기 해제" : "즐겨찾기 등록";
         item.IsEnabled = name != "식별 불가" && !string.IsNullOrWhiteSpace(name);
-        item.CommandParameter = name;
+        item.CommandParameter = row;
         item.Command = model.ToggleFavoriteCommand;
     }
 
