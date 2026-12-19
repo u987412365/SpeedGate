@@ -1,6 +1,14 @@
 name: Phase 5 Windows verification
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      upload:
+        type: boolean
+        default: false
+    outputs:
+      sha256:
+        value: ${{ jobs.verify.outputs.sha256 }}
 
 permissions:
   contents: read
@@ -10,11 +18,13 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 12
+    outputs:
+      sha256: ${{ steps.asset.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: '10.0.x'
       - name: Check driver signature and pinned library
@@ -32,6 +42,7 @@ jobs:
         run: dotnet run --project tools/VerifyUi -c Release
       - run: dotnet publish src/SpeedGate.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -o artifacts/win-x64
       - name: Verify standalone EXE and live PID
+        id: asset
         shell: powershell
         run: |
           $file = 'artifacts/win-x64/SpeedGate.exe'
@@ -43,4 +54,13 @@ jobs:
           dotnet run --project tools/VerifyUi -c Release --no-build -- $file
           if ($LASTEXITCODE -ne 0) { throw 'Icon resource verification failed' }
           ./tools/Test-Desktop.ps1 -File $file
-          (Get-FileHash $file).Hash
+          $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Output $hash
+          "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      - if: inputs.upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: verified-exe
+          path: artifacts/win-x64/SpeedGate.exe
+          if-no-files-found: error
+          retention-days: 1

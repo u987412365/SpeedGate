@@ -1,0 +1,103 @@
+name: Publish SpeedGate
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: New release tag matching Directory.Build.props (vX.Y.Z)
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency: speedgate-release
+
+jobs:
+  check:
+    if: github.repository_id == '1503466723' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Require a newer version and unused tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          python3 - "$TAG" "$latest" <<'PY'
+          import re, sys, xml.etree.ElementTree as ET
+          def version(tag):
+              if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', tag):
+                  sys.exit('Invalid tag')
+              return tuple(map(int, tag[1:].split('.')))
+          tag, latest = sys.argv[1:]
+          if tag != 'v' + ET.parse('Directory.Build.props').findtext('PropertyGroup/Version') or version(tag) <= version(latest):
+              sys.exit('Expected a new product version')
+          PY
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          ! grep -Fxq "refs/tags/$TAG" <<<"$refs" || exit 1
+
+  build:
+    needs: check
+    uses: ./.github/workflows/phase5.yml
+    with:
+      upload: true
+
+  sign:
+    needs: build
+    runs-on: ubuntu-24.04
+    outputs:
+      stamp: ${{ steps.sign.outputs.stamp }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: sign
+        env:
+          SPEEDGATE_SIGNING_KEY: ${{ secrets.SPEEDGATE_SIGNING_KEY }}
+          TAG: ${{ inputs.tag }}
+          HASH: ${{ needs.build.outputs.sha256 }}
+        run: |
+          stamp=$(bash tools/sign-update.sh "${TAG#v}" "$HASH")
+          echo "stamp=$stamp" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: [build, sign]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: verified-exe
+          path: dist
+      - name: Verify signed EXE and publish only after GitHub digest matches
+        env:
+          TAG: ${{ inputs.tag }}
+          HASH: ${{ needs.build.outputs.sha256 }}
+          STAMP: ${{ needs.sign.outputs.stamp }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=dist/SpeedGate.exe
+          [[ -s $file && $(stat -c%s "$file") -le 268435456 ]]
+          echo "$HASH  $file" | sha256sum -c -
+          verified=$(bash tools/sign-update.sh "${TAG#v}" "$HASH" --verify "${STAMP##*|}")
+          [[ $verified == "$STAMP" ]]
+          printf 'SpeedGate %s\n\n### 업데이트 검증\n```\n%s\n```\n' "$TAG" "$STAMP" > notes.md
+          repo="repos/$GITHUB_REPOSITORY"
+          [[ $(gh api "$repo/commits/main" --jq .sha) == "$GITHUB_SHA" ]]
+          id=$(gh api "$repo/releases" -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
+            -f name="SpeedGate $TAG" -F body=@notes.md -F draft=true --jq .id)
+          [[ $id =~ ^[0-9]+$ ]]
+          gh api "https://uploads.github.com/$repo/releases/$id/assets?name=SpeedGate.exe" \
+            -H 'Content-Type: application/octet-stream' --input "$file" --silent
+          gh api "$repo/releases/$id" > release.json
+          jq -e --arg hash "sha256:$HASH" --arg tag "$TAG" --rawfile notes notes.md '
+            .draft and .tag_name == $tag and .target_commitish == env.GITHUB_SHA and
+            (.body | gsub("\r";"") | rtrimstr("\n")) == ($notes | rtrimstr("\n")) and
+            (.assets | length) == 1 and .assets[0].name == "SpeedGate.exe" and
+            .assets[0].digest == $hash' release.json
+          gh api -X PATCH "$repo/releases/$id" -F draft=false --silent

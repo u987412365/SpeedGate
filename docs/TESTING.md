@@ -80,3 +80,10 @@ Get-FileHash artifacts/win-x64/SpeedGate.exe -Algorithm SHA256
 ```
 
 v0.5.2부터 배포 파일명은 SpeedGate.exe다. 게시 전 파일 해시를 확인하고 Windows에서 별도 .NET 설치 없이 실행되는지 검증한다. 실행 시 네이티브 라이브러리가 임시 폴더에 풀릴 수 있다.
+
+## 업데이트 서명 검증
+
+- Linux 또는 Windows에서 `dotnet test tests/SpeedGate.Core.Tests -c Release --filter FullyQualifiedName~Published057Stamp`로 공개된 v0.5.7 서명 수락, 변조 및 동일 버전 거부를 검사한다.
+- 승인된 main 반영 후 Actions → Verify update signing → Run workflow에서 main을 선택한다. contents 읽기 권한만 사용한다. PEM 누락·파싱 오류·키 불일치는 실패해야 한다. 정상 서명 검증과 변조 거부가 모두 성공하고 로그에 키 원문이 없으며 Artifact와 Release가 생성되지 않는지 확인한다. 운영 Secret을 바꾸거나 출력하지 않는다.
+- Publish SpeedGate는 서명 시험에 사용하지 않는다. 차기 정식 배포 승인 후 main에서 제품 버전과 일치하는 새 태그를 입력하면 실제 게시한다. 업로드 이후 검사 실패 시 미공개 초안이 남을 수 있으므로 원인을 확인하고 수동 공개하지 않는다.
+- 차기 게시 후 Windows 10/11 x64의 v0.5.7에서 새 버전 감지, 다운로드, 해시와 파일 버전 확인, 재실행을 검사한다. 손상 파일은 적용되지 않아야 한다.

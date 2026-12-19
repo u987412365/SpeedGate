@@ -50,7 +50,9 @@ Desktop이 확인 창과 Worker 호출을 연결한다. Worker는 최대 4개 �
 
 v0.5.1부터 실행 시 GitHub Releases의 latest만 조회한다. 릴리즈 본문의 `SpeedGate-win-x64|버전|sha256|서명`에서 마지막 구분자 앞까지의 UTF-8 바이트를 ECDSA P-256 및 SHA-256으로 검증한다. 서명은 DER의 Base64다. 내장 공개키를 사용하며 배포명은 v0.5.2부터 SpeedGate.exe로 고정한다. 실행 중인 파일과 충돌하지 않도록 캐시명은 검증된 버전으로 구분한다. 256 MiB 이하의 EXE만 허용하고 GitHub 자산 해시, 다운로드 바이트, 버전 정보를 재검사한다. 실행 중 교체하지 않고 준비 파일을 완성한 후 마지막에 current.txt를 교체한다. v0.5.4부터는 시작 시 최신 릴리즈를 확인하고 필수 업데이트 창에서 승인한 경우에만 내려받는다. 검증한 파일은 즉시 실행한다. 창을 닫거나 확인에 실패하면 Worker를 시작하지 않는다.
 
-릴리즈 시 저장소 밖의 개인키 경로를 SPEEDGATE_SIGNING_KEY에 지정하고 `bash tools/sign-update.sh 버전 SHA256`을 실행한다. 버전에는 v를 제외한다. Windows 검증 해시와 GitHub 자산의 digest가 같은 경우에만 서명하고 출력 한 줄을 릴리즈 본문의 코드 블록에 기록한다. 개인키는 로그, 저장소, 릴리즈에 넣지 않는다. 키를 분실하면 새 공개키가 내장된 버전을 수동으로 배포해야 한다.
+수동 실행하는 Publish SpeedGate는 지정 저장소의 main에서 새 버전과 미사용 태그를 확인하고 Phase 5 Windows 검증을 호출한다. 검증된 SpeedGate.exe만 하루 동안 Artifact로 전달한다. 별도 Linux 작업에서 tools/sign-update.sh가 Repository Secret SPEEDGATE_SIGNING_KEY의 PEM 원문을 파이프로 읽어 키 유효성과 내장 공개키 일치를 확인한다. 로컬 실행은 기존 키 경로 입력도 지원한다. 개인키 파일과 캐시를 만들지 않는다.
+
+서명 대상은 줄바꿈 없는 UTF-8 `SpeedGate-win-x64|버전|소문자SHA256`이다. 버전에서 v를 제외하고 ECDSA P-256/SHA-256 서명을 DER로 인코딩한 뒤 Base64로 변환해 마지막 필드로 추가한다. 서명 검증과 변조 거부를 확인한다. 게시 작업만 contents 쓰기 권한을 갖고 EXE 크기·해시·서명을 다시 확인한다. 초안 API 응답 release.json의 본문, 태그, 대상 커밋, 단일 EXE 이름과 digest가 일치해야 공개한다. 클라이언트는 기존처럼 Release 본문에서 서명을 읽는다. 별도 JSON 자산은 배포하지 않는다.
 
 ## 향후 설계
 

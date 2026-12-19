@@ -7,6 +7,18 @@ namespace SpeedGate.Core.Tests;
 public sealed class UpdateSignatureTests
 {
     [Fact]
+    public void Published057StampUsesEmbeddedKeyAndRejectsTampering()
+    {
+        const string stamp = "SpeedGate-win-x64|0.5.7|58c3de1d450a53fd75a738fd72d706ee7c63b6f114139ca158b46c0ba9098160|MEYCIQDNnymFHJBaqvgBf5MTmlq1Y4xr9Fz+xaCnxY2e5KVoOgIhAJ808JE4gJgmeB2S4BBh3azcy2Dm40S0MlEMhqH/cqyj";
+        var previous = new Version(0, 5, 6);
+        var signed = UpdateSignature.Read(stamp, previous);
+        Assert.NotNull(signed);
+        Assert.Equal(new Version(0, 5, 7), signed.Version);
+        Assert.Null(UpdateSignature.Read(stamp.Replace("0.5.7", "0.5.8"), previous));
+        Assert.Null(UpdateSignature.Read(stamp, signed.Version));
+    }
+
+    [Fact]
     public void OnlyNewerSignedVersionAndMatchingContentAreAccepted()
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);

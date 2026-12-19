@@ -1,0 +1,20 @@
+name: Verify update signing
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository_id == '1503466723' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify key, signature and tamper rejection
+        env:
+          SPEEDGATE_SIGNING_KEY: ${{ secrets.SPEEDGATE_SIGNING_KEY }}
+        run: |
+          hash=$(printf %s 'SpeedGate signing check' | sha256sum | cut -d' ' -f1)
+          bash tools/sign-update.sh 0.0.0 "$hash" >/dev/null
