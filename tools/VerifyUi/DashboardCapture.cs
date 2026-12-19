@@ -35,7 +35,7 @@ internal static class DashboardCapture
         model.ConfigureCommand.Execute(model.Rows.Single(r => r.Pid == 4216));
         model.Rows.First(r => r.Active).Rule!.Status = "TCP 3 · 경유 ↓32 ↑0.42 Mbps";
         window.Dispatcher.Invoke(() => window.UpdateLayout(), DispatcherPriority.ApplicationIdle);
-        var image = new RenderTargetBitmap(1150, 700, 96, 96, PixelFormats.Pbgra32);
+        var image = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);
         image.Render(window);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(image));
