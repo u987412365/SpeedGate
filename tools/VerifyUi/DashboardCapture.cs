@@ -13,6 +13,7 @@ internal static class DashboardCapture
         // 공개 문서용 예시 데이터만 사용한다. 실제 PID, 어댑터, 드라이버에는 접근하지 않는다.
         var model = new MainViewModel(true, _ => new EditorResult(new(50, 0)), _ => true,
             (_, _, _, _) => new TaskCompletionSource<string>().Task);
+        model.Filter = "main";
         var window = new MainWindow { DataContext = model, Width = 1150, Height = 700 };
         window.Show();
         var start = new DateTime(2026, 1, 1, 14, 29, 0);

@@ -98,6 +98,7 @@ internal static class Program
         var window = new MainWindow { Width = 900, Height = 550 };
         var model = new MainViewModel(true, _ => null, _ => false,
             (_, _, _, _) => throw new InvalidOperationException("Unexpected driver invocation"));
+        model.Filter = "main";
         window.DataContext = model;
         window.Show();
         foreach (var (name, tip) in new[] { ("MinButton", "최소화"), ("MaxButton", "최대화"), ("ExitButton", "닫기") })
@@ -161,6 +162,7 @@ internal static class Program
         ProcessRate[]? applied = null;
         var selection = new MainViewModel(true, _ => new EditorResult(new(50, 0)), _ => true,
             (targets, _, _, _) => { applied = targets; return Task.FromResult("done"); });
+        selection.Filter = "main";
         selection.Update(new(time, [], changed, null),
             [new("Zeta", null), new("alpha", null), new("Zeta", null), new("Noise", null)]);
         if (selection.Rows[0].Pid != 200 || !selection.Rows[1].IsGroup) throw new Exception("ABC sort failed");

@@ -89,13 +89,14 @@ public sealed partial class MainViewModel(
     private DateTime _time;
     private readonly HashSet<int> _busy = [];
     private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _favorites = FavoritePreferences.Load();
     private string _sort = "";
     private bool _descending = true;
 
     [ObservableProperty] private string _limitStatus = "";
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private string _unit = "Mbps";
-    [ObservableProperty] private string _filter = "main";
+    [ObservableProperty] private string _filter = "favorites";
     [ObservableProperty] private string _allText = "전체";
     [ObservableProperty] private string _liveText = "통신 중";
     [ObservableProperty] private string _limitedText = "제한 중";
@@ -122,6 +123,20 @@ public sealed partial class MainViewModel(
 
     [RelayCommand]
     private void Show(string group) => Filter = group;
+
+    internal bool IsFavorite(string name) => _favorites.Contains(name);
+
+    [RelayCommand]
+    private void ToggleFavorite(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name == "식별 불가") return;
+        bool added = _favorites.Add(name);
+        if (!added) _favorites.Remove(name);
+        LimitStatus = FavoritePreferences.Save(_favorites)
+            ? $"{name}.exe 즐겨찾기 {(added ? "등록" : "해제")}"
+            : "즐겨찾기 저장 실패 · 이번 실행에만 적용됩니다.";
+        Refresh();
+    }
 
     [RelayCommand]
     private void Sort(string column)
@@ -157,6 +172,7 @@ public sealed partial class MainViewModel(
         _expanded.RemoveWhere(name => !names.Contains(name));
         bool Include(ProcessRow r) => Filter switch
         {
+            "favorites" => IsFavorite(r.Process.Name),
             "main" => query.Length > 0 || r.Active || _busy.Contains(r.Pid),
             "live" => Live(r),
             "limited" => r.Active,
