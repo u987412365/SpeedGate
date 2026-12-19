@@ -112,7 +112,7 @@
             <RowDefinition Height="56"/>
         </Grid.RowDefinitions>
         <Border Background="#101722" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
-            <DockPanel Margin="24,0,6,0">
+            <DockPanel Margin="24,0,0,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
                     <Button x:Name="MinButton" AutomationProperties.Name="최소화" ToolTip="최소화" Style="{StaticResource CaptionButton}" Click="Minimize">
                         <Path Width="11" Height="11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1" Data="M0,5 H10" Margin="1" RenderTransformOrigin="0.5,0.5">
@@ -351,6 +351,11 @@
                     </DataGrid.RowStyle>
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="프로세스 이름" Width="2.4*" MinWidth="185">
+                            <DataGridTemplateColumn.HeaderStyle>
+                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                    <Setter Property="Padding" Value="24,0,8,0"/>
+                                </Style>
+                            </DataGridTemplateColumn.HeaderStyle>
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <DockPanel>
@@ -431,7 +436,8 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Content="{Binding Action}" Command="{Binding DataContext.ConfigureCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            CommandParameter="{Binding}" IsEnabled="{Binding CanEdit}" ToolTip="{Binding Hint}" ToolTipService.ShowOnDisabled="True"
+                                            CommandParameter="{Binding}" IsEnabled="{Binding CanEdit}" ToolTip="{Binding Hint}"
+                                            Visibility="{Binding CanEdit, Converter={StaticResource VisibleIf}}"
                                             AutomationProperties.AutomationId="{Binding Pid, StringFormat='Limit{0}'}">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">

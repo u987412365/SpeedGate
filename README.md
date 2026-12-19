@@ -69,7 +69,7 @@ dotnet test SpeedGate.slnx -c Release --no-build
 dotnet run --project src/SpeedGate.Desktop -c Release --no-build
 ```
 
-개발 중인 0.x 버전입니다. [변경 기록](CHANGELOG.md) · [로드맵](ROADMAP.md) · [구조](docs/ARCHITECTURE.md) · [검증 절차](docs/TESTING.md)
+[변경 기록](CHANGELOG.md) · [로드맵](ROADMAP.md) · [구조](docs/ARCHITECTURE.md) · [검증 절차](docs/TESTING.md)
 
 </details>
 
