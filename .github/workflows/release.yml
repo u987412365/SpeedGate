@@ -92,7 +92,15 @@ jobs:
           [[ $verified == "$STAMP" ]]
           [[ $SUBTITLE != *$'\n'* && $SUBTITLE != *$'\r'* ]]
           title="SpeedGate $TAG${SUBTITLE:+ — $SUBTITLE}"
-          printf '%s\n\n### 업데이트 검증\n```\n%s\n```\n' "$title" "$STAMP" > notes.md
+          # 해당 버전의 변경 목록만 업데이트 안내에 포함한다.
+          {
+            printf '%s\n\n' "$title"
+            awk -v version="[${TAG#v}]" '
+              $1 == "##" { selected = ($2 == version) }
+              selected && /^- / { print }
+            ' CHANGELOG.md
+            printf '\n### 업데이트 검증\n```\n%s\n```\n' "$STAMP"
+          } > notes.md
           repo="repos/$GITHUB_REPOSITORY"
           [[ $(gh api "$repo/commits/main" --jq .sha) == "$GITHUB_SHA" ]]
           id=$(gh api "$repo/releases" -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \

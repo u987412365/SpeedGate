@@ -25,7 +25,7 @@
             <Setter Property="Foreground" Value="#ADBDD3"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="Padding" Value="8,0"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontSize" Value="12"/>
         </Style>
@@ -33,14 +33,40 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="DataGridCell">
-                        <ContentPresenter VerticalAlignment="Center" Margin="12,0"/>
+                        <ContentPresenter VerticalAlignment="Center" Margin="8,0"/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style TargetType="TextBlock" x:Key="Number">
-            <Setter Property="HorizontalAlignment" Value="Right"/>
-            <Setter Property="FontSize" Value="14"/>
+        <Style x:Key="CenteredHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="RateHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+            <Setter Property="HorizontalContentAlignment" Value="Right"/>
+        </Style>
+        <Style x:Key="PidCell" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+            <Setter Property="TextAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Number" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="DownRate" TargetType="TextBlock" BasedOn="{StaticResource Number}">
+            <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Down}" Value="—">
+                    <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="UpRate" TargetType="TextBlock" BasedOn="{StaticResource Number}">
+            <Setter Property="Foreground" Value="{StaticResource Purple}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Up}" Value="—">
+                    <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
         <Style x:Key="CaptionButton" TargetType="Button" BasedOn="{StaticResource Flat}">
             <Setter Property="Width" Value="44"/>
@@ -233,13 +259,13 @@
                 </Button>
             </StackPanel>
         </DockPanel>
-        <Border Grid.Row="4" Style="{StaticResource Card}" Margin="26,0" Padding="0,0,0,5">
+        <Border Grid.Row="4" Style="{StaticResource Card}" Margin="26,0" Padding="0,0,0,3">
             <Grid>
                 <Border VerticalAlignment="Top" Height="{Binding ColumnHeaderHeight, ElementName=Table}"
                         Background="#192333" CornerRadius="11,11,0,0" IsHitTestVisible="False"/>
                 <DataGrid x:Name="Table" ItemsSource="{Binding Rows}" IsReadOnly="True" AutoGenerateColumns="False"
                           CanUserSortColumns="False" HeadersVisibility="Column" CanUserReorderColumns="False"
-                          CanUserAddRows="False" CanUserResizeRows="False" RowHeight="54" GridLinesVisibility="None" BorderThickness="0"
+                          CanUserAddRows="False" CanUserResizeRows="False" MinRowHeight="45" GridLinesVisibility="None" BorderThickness="0"
                           Background="Transparent" Foreground="{StaticResource Ink}" ColumnHeaderHeight="35">
                     <DataGrid.Resources>
                         <ControlTemplate x:Key="PageArea" TargetType="RepeatButton">
@@ -247,21 +273,21 @@
                         </ControlTemplate>
                         <ControlTemplate x:Key="ProcessScroll" TargetType="ScrollBar">
                             <Border Background="{StaticResource Panel}">
-                                <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+                                <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" IsDirectionReversed="True">
                                     <Track.DecreaseRepeatButton>
-                                        <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Focusable="False"
+                                        <RepeatButton x:Name="Before" Command="{x:Static ScrollBar.PageUpCommand}" Focusable="False"
                                                       Template="{StaticResource PageArea}"/>
                                     </Track.DecreaseRepeatButton>
                                     <Track.Thumb>
-                                        <Thumb>
+                                        <Thumb x:Name="Handle" Padding="2,0">
                                             <Thumb.Template>
                                                 <ControlTemplate TargetType="Thumb">
                                                     <Grid Background="Transparent">
-                                                        <Border x:Name="Grip" Margin="2,0" CornerRadius="3" Background="#526578"/>
+                                                        <Border x:Name="Grip" Margin="{TemplateBinding Padding}" CornerRadius="3" Background="#45586B"/>
                                                     </Grid>
                                                     <ControlTemplate.Triggers>
                                                         <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="Grip" Property="Background" Value="#71869B"/>
+                                                            <Setter TargetName="Grip" Property="Background" Value="#64788D"/>
                                                         </Trigger>
                                                         <Trigger Property="IsDragging" Value="True">
                                                             <Setter TargetName="Grip" Property="Background" Value="#8299AF"/>
@@ -272,18 +298,30 @@
                                         </Thumb>
                                     </Track.Thumb>
                                     <Track.IncreaseRepeatButton>
-                                        <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Focusable="False"
+                                        <RepeatButton x:Name="After" Command="{x:Static ScrollBar.PageDownCommand}" Focusable="False"
                                                       Template="{StaticResource PageArea}"/>
                                     </Track.IncreaseRepeatButton>
                                 </Track>
                             </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="Orientation" Value="Horizontal">
+                                    <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
+                                    <Setter TargetName="Before" Property="Command" Value="{x:Static ScrollBar.PageLeftCommand}"/>
+                                    <Setter TargetName="After" Property="Command" Value="{x:Static ScrollBar.PageRightCommand}"/>
+                                    <Setter TargetName="Handle" Property="Padding" Value="0,2"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
                         </ControlTemplate>
                         <Style TargetType="ScrollBar">
+                            <Setter Property="Template" Value="{StaticResource ProcessScroll}"/>
                             <Style.Triggers>
                                 <Trigger Property="Orientation" Value="Vertical">
                                     <Setter Property="Width" Value="10"/>
                                     <Setter Property="Margin" Value="0,3,3,3"/>
-                                    <Setter Property="Template" Value="{StaticResource ProcessScroll}"/>
+                                </Trigger>
+                                <Trigger Property="Orientation" Value="Horizontal">
+                                    <Setter Property="Height" Value="10"/>
+                                    <Setter Property="Margin" Value="7,0,7,1"/>
                                 </Trigger>
                             </Style.Triggers>
                         </Style>
@@ -297,17 +335,27 @@
                                 <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#1B293B"/></Trigger>
                                 <DataTrigger Binding="{Binding Active}" Value="True">
                                     <Setter Property="Background" Value="#11282D"/>
-                                    <Setter Property="BorderThickness" Value="3,0,0,0"/>
-                                    <Setter Property="BorderBrush" Value="{StaticResource Mint}"/>
                                 </DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding Active}" Value="True"/>
+                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Background" Value="#183739"/>
+                                </MultiDataTrigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="#233750"/>
+                                </Trigger>
                             </Style.Triggers>
                         </Style>
                     </DataGrid.RowStyle>
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="프로세스 이름" Width="2*" MinWidth="202">
+                        <DataGridTemplateColumn Header="프로세스 이름" Width="2.4*" MinWidth="185">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <DockPanel>
+                                        <Border Width="3" Height="32" Margin="-8,0,8,0" CornerRadius="1.5"
+                                                Background="{StaticResource Mint}" Visibility="{Binding Active, Converter={StaticResource VisibleIf}}"/>
                                         <Grid Width="26">
                                             <Button x:Name="GroupToggle" Style="{StaticResource Flat}" Width="24" Height="28" Padding="3"
                                                     ToolTip="{Binding ToggleLabel}" AutomationProperties.Name="{Binding ToggleLabel}"
@@ -328,7 +376,7 @@
                                                 </Path>
                                             </Button>
                                         </Grid>
-                                        <Grid Width="29" Height="29" Margin="0,0,10,0">
+                                        <Grid Width="24" Height="24" Margin="0,0,8,0">
                                             <TextBlock Text="▣" FontSize="22" HorizontalAlignment="Center" Foreground="#8297B5">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
@@ -341,40 +389,40 @@
                                         </Grid>
                                         <StackPanel ToolTip="{Binding Details.Title}">
                                             <TextBlock Text="{Binding Details.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding File}" Style="{StaticResource Caption}"/>
+                                            <TextBlock Text="{Binding File}" FontSize="11" ToolTip="{Binding File}" Style="{StaticResource Caption}"/>
                                         </StackPanel>
                                     </DockPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="PID" Width="76" Binding="{Binding PidLabel}" ElementStyle="{StaticResource Caption}"/>
-                        <DataGridTextColumn Width="*" MinWidth="123" Binding="{Binding Down}" ElementStyle="{StaticResource Number}">
+                        <DataGridTextColumn Header="PID" HeaderStyle="{StaticResource CenteredHeader}" Width="64" Binding="{Binding PidLabel}" ElementStyle="{StaticResource PidCell}"/>
+                        <DataGridTextColumn Width="*" MinWidth="126" HeaderStyle="{StaticResource RateHeader}" Binding="{Binding Down}" ElementStyle="{StaticResource DownRate}">
                             <DataGridTextColumn.Header>
                                 <Button Style="{StaticResource Flat}" Padding="0" Content="{Binding DataContext.DownHeader, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.SortCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="down"/>
                             </DataGridTextColumn.Header>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Width="*" MinWidth="116" Binding="{Binding Up}" ElementStyle="{StaticResource Number}">
+                        <DataGridTextColumn Width="*" MinWidth="116" HeaderStyle="{StaticResource RateHeader}" Binding="{Binding Up}" ElementStyle="{StaticResource UpRate}">
                             <DataGridTextColumn.Header>
                                 <Button Style="{StaticResource Flat}" Padding="0" Content="{Binding DataContext.UpHeader, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.SortCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="up"/>
                             </DataGridTextColumn.Header>
                         </DataGridTextColumn>
-                        <DataGridTemplateColumn Header="제한 속도" Width="1.35*" MinWidth="152">
+                        <DataGridTemplateColumn Header="제한 속도" Width="1.55*" MinWidth="170">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <StackPanel ToolTip="{Binding Hint}">
-                                        <TextBlock Text="{Binding Limit}" TextTrimming="CharacterEllipsis">
+                                    <StackPanel ToolTip="{Binding Rule.Status}">
+                                        <TextBlock Text="{Binding Limit}" TextWrapping="Wrap" TextTrimming="None">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
                                                     <Style.Triggers><DataTrigger Binding="{Binding Active}" Value="True"><Setter Property="Foreground" Value="{StaticResource Mint}"/></DataTrigger></Style.Triggers>
                                                 </Style>
                                             </TextBlock.Style>
                                         </TextBlock>
-                                        <TextBlock Text="{Binding Rule.Status}" Style="{StaticResource Caption}" ToolTip="{Binding Rule.Status}" Visibility="{Binding Active, Converter={StaticResource VisibleIf}}"/>
+                                        <TextBlock Text="{Binding Rule.Summary}" FontSize="11" Style="{StaticResource Caption}" TextTrimming="None" TextWrapping="Wrap" Visibility="{Binding Active, Converter={StaticResource VisibleIf}}"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="관리" Width="112">
+                        <DataGridTemplateColumn Header="관리" HeaderStyle="{StaticResource CenteredHeader}" Width="100">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Content="{Binding Action}" Command="{Binding DataContext.ConfigureCommand, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -382,7 +430,8 @@
                                             AutomationProperties.AutomationId="{Binding Pid, StringFormat='Limit{0}'}">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                <Setter Property="Padding" Value="5,6"/>
+                                                <Setter Property="Padding" Value="4,3"/>
+                                                <Setter Property="MinHeight" Value="28"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Active}" Value="True">
                                                         <Setter Property="Background" Value="#163936"/>

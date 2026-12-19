@@ -20,7 +20,15 @@ public sealed partial class ActiveRule(ProcessRate[] targets, RateLimits limits)
     private static string Display(decimal value) => value == 0 ? "무제한" : value.ToString(CultureInfo.InvariantCulture);
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Summary))]
     private string _status = "연결 확인 중…";
+
+    public string Summary => Status.StartsWith("TCP ", StringComparison.Ordinal) ? Status switch
+    {
+        var text when text.Contains(" · 경유 ↓", StringComparison.Ordinal) => "경유 중 ⓘ",
+        var text when text.EndsWith(" · 측정 중", StringComparison.Ordinal) => "측정 중 ⓘ",
+        _ => Status
+    } : Status;
 
     internal void Change(RateLimits value)
     {
@@ -57,11 +65,11 @@ public sealed record ProcessRow(ProcessRate Process, ProcessDetails Details, Act
             if (IsGroup && !Active) return "합계";
             if (Rule == null)
             {
-                return Process.CanLimit ? "무제한" : "—";
+                return CanEdit ? "무제한" : "제한 불가";
             }
             string Part(decimal rate, string arrow) => rate == 0 ? "" :
-                arrow + DisplayRate.Convert(rate, Unit).ToString("0.###", CultureInfo.InvariantCulture) + " ";
-            return Part(Rule.Limits.Download, "↓") + Part(Rule.Limits.Upload, "↑") + Unit;
+                arrow + " " + DisplayRate.Convert(rate, Unit).ToString("0.###", CultureInfo.InvariantCulture) + " ";
+            return (Rule.Targets.Length > 1 ? "합산 " : "") + Part(Rule.Limits.Download, "↓") + Part(Rule.Limits.Upload, "↑") + Unit;
         }
     }
 }
