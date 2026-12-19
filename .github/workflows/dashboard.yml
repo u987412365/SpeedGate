@@ -15,9 +15,9 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet run --project tools/VerifyUi -c Release -- --screenshot
-      - name: Export public README image
-        run: |
-          $png = [Convert]::ToBase64String([IO.File]::ReadAllBytes("dashboard.png"))
-          for ($i = 0; $i -lt $png.Length; $i += 4096) {
-            Write-Output ("PNG_DATA " + $png.Substring($i, [Math]::Min(4096, $png.Length - $i)))
-          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dashboard
+          path: dashboard.png
+          if-no-files-found: error
+          retention-days: 1
