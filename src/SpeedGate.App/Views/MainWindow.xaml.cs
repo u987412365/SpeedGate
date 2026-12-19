@@ -12,7 +12,11 @@ public partial class MainWindow : Window
         DataContextChanged += (_, e) =>
         {
             if (e.OldValue is MainViewModel previous) previous.LimitApplied -= ShowLimit;
-            if (e.NewValue is MainViewModel current) current.LimitApplied += ShowLimit;
+            if (e.NewValue is MainViewModel current)
+            {
+                current.LimitApplied += ShowLimit;
+                current.Refresh();
+            }
         };
         StateChanged += (_, _) => Root.Margin = WindowState == WindowState.Maximized
             ? SystemParameters.WindowResizeBorderThickness : new Thickness(0);
@@ -26,7 +30,9 @@ public partial class MainWindow : Window
         // 매초 행이 교체되어도 메뉴를 연 시점의 실행 파일에 적용한다.
         var item = (MenuItem)menu.Items[0];
         string name = row.Process.Name;
-        item.Header = model.IsFavorite(name) ? "즐겨찾기 해제" : "즐겨찾기 등록";
+        bool favorite = model.IsFavorite(name);
+        item.Icon = favorite ? "★" : "☆";
+        item.Header = favorite ? "즐겨찾기 해제" : "즐겨찾기 등록";
         item.IsEnabled = name != "식별 불가" && !string.IsNullOrWhiteSpace(name);
         item.CommandParameter = name;
         item.Command = model.ToggleFavoriteCommand;

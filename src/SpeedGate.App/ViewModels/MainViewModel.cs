@@ -40,12 +40,13 @@ public sealed partial class ActiveRule(ProcessRate[] targets, RateLimits limits)
 
 public sealed record ProcessRow(ProcessRate Process, ProcessDetails Details, ActiveRule? Rule, string Unit, bool Admin)
 {
+    public string? FavoriteStatus { get; init; }
     public int Pid => Process.Pid;
     public ProcessRate[]? Members { get; init; }
     public int GroupSize => Members?.Length ?? 0;
     public string TargetLabel => string.Join(", ", (Rule?.Targets ?? Members ?? [Process]).Select(t => t.Pid));
     public bool Expanded { get; init; }
-    public string PidLabel => GroupSize > 1 ? $"{GroupSize}개" : Pid.ToString();
+    public string PidLabel => FavoriteStatus != null ? "—" : GroupSize > 1 ? $"{GroupSize}개" : Pid.ToString();
     public string File => Process.Name == "식별 불가" ? "—" : Process.Name + ".exe";
     public string Down => DisplayRate.Format(Process.DownloadMbps, Unit, true);
     public string Up => DisplayRate.Format(Process.UploadMbps, Unit, true);
@@ -62,6 +63,7 @@ public sealed record ProcessRow(ProcessRate Process, ProcessDetails Details, Act
     {
         get
         {
+            if (FavoriteStatus != null) return FavoriteStatus;
             if (IsGroup && !Active) return "합계";
             if (Rule == null)
             {
@@ -89,7 +91,11 @@ public sealed partial class MainViewModel(
     private DateTime _time;
     private readonly HashSet<int> _busy = [];
     private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _favorites = FavoritePreferences.Load();
+    // Worker는 교체된 집합의 개수만 읽는다.
+    private volatile HashSet<string> _favorites = FavoritePreferences.Load();
+    public bool HasFavorites => _favorites.Count != 0;
+    private IReadOnlySet<string>? _runningNames;
+    private readonly Dictionary<string, ProcessDetails> _favoriteDetails = new(StringComparer.OrdinalIgnoreCase);
     private string _sort = "";
     private bool _descending = true;
 
@@ -130,8 +136,14 @@ public sealed partial class MainViewModel(
     private void ToggleFavorite(string name)
     {
         if (string.IsNullOrWhiteSpace(name) || name == "식별 불가") return;
-        bool added = _favorites.Add(name);
-        if (!added) _favorites.Remove(name);
+        var updated = new HashSet<string>(_favorites, StringComparer.OrdinalIgnoreCase);
+        bool added = updated.Add(name);
+        if (!added)
+        {
+            updated.Remove(name);
+            _favoriteDetails.Remove(name);
+        }
+        _favorites = updated;
         LimitStatus = FavoritePreferences.Save(_favorites)
             ? $"{name}.exe 즐겨찾기 {(added ? "등록" : "해제")}"
             : "즐겨찾기 저장 실패 · 이번 실행에만 적용됩니다.";
@@ -153,7 +165,7 @@ public sealed partial class MainViewModel(
         Refresh();
     }
 
-    private void Refresh()
+    internal void Refresh()
     {
         var rows = _recent.Values.Select(item => new ProcessRow(item.Rate, item.Details,
             _rules.Find(r => r.Targets.Any(t => t.Pid == item.Rate.Pid && t.Name == item.Rate.Name &&
@@ -162,12 +174,16 @@ public sealed partial class MainViewModel(
         AllText = $"전체  {rows.Length}";
         LiveText = $"통신 중  {rows.Count(Live)}";
         LimitedText = $"제한 중  {_rules.Count}";
-        Summary = $"속도 제한 {_rules.Count} / 4   ·   전체 어댑터   ·   {_time:HH:mm:ss} 기준";
+        if (_time != default) Summary = $"속도 제한 {_rules.Count} / 4   ·   전체 어댑터   ·   {_time:HH:mm:ss} 기준";
         string arrow = _descending ? " ↓" : " ↑";
         DownHeader = $"다운로드 ({Unit})" + (_sort == "down" ? arrow : "");
         UpHeader = $"업로드 ({Unit})" + (_sort == "up" ? arrow : "");
         string query = Search.Trim();
         bool Match(string value) => value.Contains(query, StringComparison.OrdinalIgnoreCase);
+        foreach (var row in rows)
+        {
+            if (IsFavorite(row.Process.Name)) _favoriteDetails[row.Process.Name] = row.Details;
+        }
         var names = rows.Select(r => r.Process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         _expanded.RemoveWhere(name => !names.Contains(name));
         bool Include(ProcessRow r) => Filter switch
@@ -178,8 +194,24 @@ public sealed partial class MainViewModel(
             "limited" => r.Active,
             _ => true
         };
-        var filtered = rows.Where(r => Include(r) &&
-                (Match(r.File) || Match(r.Details.Title) || Match(r.Pid.ToString())))
+        IEnumerable<ProcessRow> candidates = rows.Where(Include);
+        if (Filter == "favorites")
+        {
+            // 표시 전용 행은 관측 PID, 통계, 제한 대상에 넣지 않는다.
+            candidates = candidates.Concat(_favorites.Where(name => !names.Contains(name)).Select(name =>
+                new ProcessRow(new(0, name, 0, 0, default, false),
+                    _favoriteDetails.GetValueOrDefault(name) ?? new(name, null), null, Unit, false)
+                {
+                    FavoriteStatus = _runningNames?.Contains(name) switch
+                    {
+                        true => "실행 중 · 통신 대기",
+                        false => "미실행",
+                        null => "실행 여부 확인 중"
+                    }
+                }));
+        }
+        var filtered = candidates.Where(r => Match(r.File) || Match(r.Details.Title) ||
+                (r.FavoriteStatus == null && Match(r.Pid.ToString())))
             .OrderBy(r => r.Pid).ToArray();
         var groups = filtered.GroupBy(r => (Name: r.Process.Name.ToUpperInvariant(), r.Rule))
             .Select(group =>
@@ -352,8 +384,10 @@ public sealed partial class MainViewModel(
         }
     }
 
-    public void Update(TrafficSnapshot snapshot, ProcessDetails[] details, IReadOnlySet<int>? ended = null)
+    public void Update(TrafficSnapshot snapshot, ProcessDetails[] details, IReadOnlySet<int>? ended = null,
+        IReadOnlySet<string>? runningNames = null)
     {
+        _runningNames = runningNames;
         _time = snapshot.SampleTime;
         _rates = snapshot.Adapters;
         var options = _rates.OrderBy(a => a.Name, StringComparer.Ordinal)

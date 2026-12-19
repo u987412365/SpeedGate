@@ -8,6 +8,30 @@
         <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
     <Window.Resources>
+        <ControlTemplate x:Key="ProcessMenu" TargetType="ContextMenu">
+            <Border Background="{StaticResource Panel}" BorderBrush="#40526A" BorderThickness="1"
+                    CornerRadius="9" Padding="4" SnapsToDevicePixels="True">
+                <ItemsPresenter/>
+            </Border>
+        </ControlTemplate>
+        <ControlTemplate x:Key="FavoriteAction" TargetType="MenuItem">
+            <Border x:Name="ItemSurface" Background="Transparent" CornerRadius="6" Padding="12,7" MinWidth="154">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{TemplateBinding Icon}" FontFamily="Segoe UI Symbol" FontSize="17"
+                               Foreground="{StaticResource Mint}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                    <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                    <Setter TargetName="ItemSurface" Property="Background" Value="#203C43"/>
+                    <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="ItemSurface" Property="Opacity" Value="0.5"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource Panel}"/>
             <Setter Property="CornerRadius" Value="12"/>
@@ -209,7 +233,7 @@
             </Grid>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="프로세스" FontSize="18" FontWeight="SemiBold" Margin="0,0,16,0" VerticalAlignment="Center"/>
-                <Button ToolTip="실행 파일명으로 등록한 프로세스를 표시합니다." Content="즐겨찾기" Command="{Binding ShowCommand}" CommandParameter="favorites" AutomationProperties.AutomationId="favorites">
+                <Button ToolTip="등록한 프로세스와 실행 상태를 표시합니다." Content="즐겨찾기" Command="{Binding ShowCommand}" CommandParameter="favorites" AutomationProperties.AutomationId="favorites">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource Flat}">
                             <Style.Triggers>
@@ -343,8 +367,9 @@
                             <EventSetter Event="ContextMenuOpening" Handler="OpenProcessMenu"/>
                             <Setter Property="ContextMenu">
                                 <Setter.Value>
-                                    <ContextMenu>
-                                        <MenuItem/>
+                                    <ContextMenu Template="{StaticResource ProcessMenu}" HasDropShadow="True"
+                                                 Foreground="{StaticResource Ink}" FontSize="13" FontFamily="Segoe UI, Malgun Gothic">
+                                        <MenuItem Template="{StaticResource FavoriteAction}" Cursor="Hand"/>
                                     </ContextMenu>
                                 </Setter.Value>
                             </Setter>
@@ -413,7 +438,7 @@
                                             <Image Source="{Binding Details.Icon}" RenderOptions.BitmapScalingMode="HighQuality"/>
                                         </Grid>
                                         <StackPanel ToolTip="{Binding Details.Title}">
-                                            <TextBlock Text="{Binding Details.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Details.Title}" Foreground="{StaticResource Ink}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Text="{Binding File}" FontSize="11" ToolTip="{Binding File}" Style="{StaticResource Caption}"/>
                                         </StackPanel>
                                     </DockPanel>
@@ -440,13 +465,32 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="16,0,0,0" ToolTip="{Binding Rule.Status}">
-                                        <TextBlock Text="{Binding Limit}" TextWrapping="Wrap" TextTrimming="None">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
-                                                    <Style.Triggers><DataTrigger Binding="{Binding Active}" Value="True"><Setter Property="Foreground" Value="{StaticResource Mint}"/></DataTrigger></Style.Triggers>
+                                        <Border HorizontalAlignment="Left">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="CornerRadius" Value="5"/>
+                                                    <Setter Property="Padding" Value="8,3"/>
+                                                    <Setter Property="Background" Value="#263449"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding FavoriteStatus}" Value="{x:Null}">
+                                                            <Setter Property="Padding" Value="0"/>
+                                                            <Setter Property="Background" Value="Transparent"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
                                                 </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding Limit}" TextWrapping="Wrap" TextTrimming="None">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Active}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
                                         <TextBlock Text="{Binding Rule.Summary}" FontSize="11" Style="{StaticResource Caption}" TextTrimming="None" TextWrapping="Wrap" Visibility="{Binding Active, Converter={StaticResource VisibleIf}}"/>
                                     </StackPanel>
                                 </DataTemplate>

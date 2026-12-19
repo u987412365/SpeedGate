@@ -66,8 +66,9 @@ public partial class App : Application
         _worker = new TrafficWorker(snapshot =>
         {
             var details = snapshot.Processes.Select(ProcessDetails.Read).ToArray();
-            var ended = lifetime.Update(snapshot, details);
-            Dispatcher.InvokeAsync(() => model.Update(snapshot, details, ended));
+            var ended = lifetime.Update(snapshot, details, model.HasFavorites);
+            var runningNames = lifetime.RunningNames;
+            Dispatcher.InvokeAsync(() => model.Update(snapshot, details, ended, runningNames));
         });
         _worker.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
         _ = WatchWorkerAsync(_worker, model);
