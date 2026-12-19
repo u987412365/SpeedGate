@@ -4,6 +4,7 @@
 
 ## 완료 및 진행 중
 
+- [v1.1.2](https://github.com/u987412365/SpeedGate/releases/tag/v1.1.2) 게시 완료. 커밋 `2603a1f`, Linux 크로스 빌드와 Windows 단일 EXE 빌드 성공. 게시된 업데이트 서명 및 SHA-256 `46492f5bd0e4ba553edbd7be5ccfb5eae3b4581734d53d481ff319b03af9c976` 확인. 배포 후 기존 테스트 설정을 복원했다.
 - v1.1.2 즐겨찾기에 실행 파일명과 표시 이름을 저장한다. 기존 파일명 목록을 지원하고 아이콘은 메모리에서만 사용한다. 공통 앱 아이콘과 노란 별을 적용했다. 사용자 요청으로 테스트 및 Windows 실행 확인은 NOT TESTED.
 
 - [v1.1.1](https://github.com/u987412365/SpeedGate/releases/tag/v1.1.1) 게시 완료. 커밋 `d8f7065`, Linux 크로스 빌드와 Windows 단일 EXE 빌드 성공. 게시된 업데이트 서명 및 SHA-256 `60f77548829134bed91d6addc2c4be98f83c0c6386dd870e39d5d9fbab89636c` 확인. 배포 후 기존 테스트 설정을 복원했다.
