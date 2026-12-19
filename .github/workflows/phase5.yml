@@ -35,18 +35,14 @@ jobs:
           if ((Get-FileHash "$dir/WinDivert64.sys").Hash -ne '8DA085332782708D8767BCACE5327A6EC7283C17CFB85E40B03CD2323A90DDC2') { throw 'Driver hash mismatch' }
           if ((Get-FileHash "$dir/WinDivert.dll").Hash -ne 'C1E060EE19444A259B2162F8AF0F3FE8C4428A1C6F694DCE20DE194AC8D7D9A2') { throw 'DLL hash mismatch' }
       - name: Verify shared TCP budget across streams
-        if: github.event.inputs.tag != 'v1.1.0'
         env:
           SPEEDGATE_TEST_DRIVER: "1"
         run: dotnet test tests/SpeedGate.Network.Tests -c Release --filter FullyQualifiedName~TwoLoopbackDownloads --logger "console;verbosity=detailed"
       - name: Verify WPF dashboard and editor without loading the driver
-        if: github.event.inputs.tag != 'v1.1.0'
         run: dotnet run --project tools/VerifyUi -c Release
       - run: dotnet publish src/SpeedGate.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -o artifacts/win-x64
       - name: Verify standalone EXE and live PID
         id: asset
-        env:
-          RELEASE_TAG: ${{ github.event.inputs.tag }}
         shell: powershell
         run: |
           $file = 'artifacts/win-x64/SpeedGate.exe'
@@ -55,11 +51,9 @@ jobs:
           if ($version.Split('+')[0] -ne $expected) { throw "Unexpected version $version" }
           Write-Output "Verified product version $version"
           if (@(Get-ChildItem artifacts/win-x64 -File -Recurse).Count -ne 1) { throw 'Extra files' }
-          if ($env:RELEASE_TAG -ne 'v1.1.0') {
-            dotnet run --project tools/VerifyUi -c Release --no-build -- $file
-            if ($LASTEXITCODE -ne 0) { throw 'Icon resource verification failed' }
-            ./tools/Test-Desktop.ps1 -File $file
-          }
+          dotnet run --project tools/VerifyUi -c Release --no-build -- $file
+          if ($LASTEXITCODE -ne 0) { throw 'Icon resource verification failed' }
+          ./tools/Test-Desktop.ps1 -File $file
           $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
           Write-Output $hash
           "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
