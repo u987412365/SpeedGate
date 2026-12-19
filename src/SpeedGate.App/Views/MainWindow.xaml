@@ -23,8 +23,9 @@
         </ControlTemplate>
         <Style TargetType="DataGridColumnHeader">
             <Setter Property="Foreground" Value="#ADBDD3"/>
-            <Setter Property="Background" Value="#192333"/>
-            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="12,0"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontSize" Value="12"/>
         </Style>
@@ -80,7 +81,7 @@
             <RowDefinition Height="50"/>
             <RowDefinition Height="55"/>
             <RowDefinition Height="2*" MinHeight="192" MaxHeight="226"/>
-            <RowDefinition Height="57"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="3*"/>
             <RowDefinition Height="56"/>
         </Grid.RowDefinitions>
@@ -168,8 +169,8 @@
                     </DockPanel>
                 </Border>
         </UniformGrid>
-        <DockPanel Grid.Row="3" Margin="26,0" VerticalAlignment="Center">
-            <Grid DockPanel.Dock="Right" Width="210">
+        <DockPanel Grid.Row="3" Margin="26,14,26,9" VerticalAlignment="Center">
+            <Grid DockPanel.Dock="Right" Width="210" VerticalAlignment="Center">
                 <TextBox x:Name="Search" AutomationProperties.AutomationId="Search" AutomationProperties.Name="프로세스명 또는 PID" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
                 <TextBlock IsHitTestVisible="False" Text="⌕   프로세스명 또는 PID" Margin="12,0">
                     <TextBlock.Style>
@@ -180,7 +181,7 @@
                     </TextBlock.Style>
                 </TextBlock>
             </Grid>
-            <StackPanel Orientation="Horizontal">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="프로세스" FontSize="18" FontWeight="SemiBold" Margin="0,0,16,0" VerticalAlignment="Center"/>
                 <Button ToolTip="0.01 Mbps 이상 관측하거나 제한한 PID를 종료까지 유지합니다. 검색하면 저속 PID도 찾을 수 있습니다." Content="주요 앱" Command="{Binding ShowCommand}" CommandParameter="main" AutomationProperties.AutomationId="main">
                     <Button.Style>
@@ -232,12 +233,61 @@
                 </Button>
             </StackPanel>
         </DockPanel>
-        <Border Grid.Row="4" Style="{StaticResource Card}" Margin="26,0" Padding="1,5">
+        <Border Grid.Row="4" Style="{StaticResource Card}" Margin="26,0" Padding="0,0,0,5">
             <Grid>
+                <Border VerticalAlignment="Top" Height="{Binding ColumnHeaderHeight, ElementName=Table}"
+                        Background="#192333" CornerRadius="11,11,0,0" IsHitTestVisible="False"/>
                 <DataGrid x:Name="Table" ItemsSource="{Binding Rows}" IsReadOnly="True" AutoGenerateColumns="False"
                           CanUserSortColumns="False" HeadersVisibility="Column" CanUserReorderColumns="False"
                           CanUserAddRows="False" CanUserResizeRows="False" RowHeight="54" GridLinesVisibility="None" BorderThickness="0"
                           Background="Transparent" Foreground="{StaticResource Ink}" ColumnHeaderHeight="35">
+                    <DataGrid.Resources>
+                        <ControlTemplate x:Key="PageArea" TargetType="RepeatButton">
+                            <Border Background="Transparent"/>
+                        </ControlTemplate>
+                        <ControlTemplate x:Key="ProcessScroll" TargetType="ScrollBar">
+                            <Border Background="{StaticResource Panel}">
+                                <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Focusable="False"
+                                                      Template="{StaticResource PageArea}"/>
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb>
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Grid Background="Transparent">
+                                                        <Border x:Name="Grip" Margin="2,0" CornerRadius="3" Background="#526578"/>
+                                                    </Grid>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Grip" Property="Background" Value="#71869B"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsDragging" Value="True">
+                                                            <Setter TargetName="Grip" Property="Background" Value="#8299AF"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Focusable="False"
+                                                      Template="{StaticResource PageArea}"/>
+                                    </Track.IncreaseRepeatButton>
+                                </Track>
+                            </Border>
+                        </ControlTemplate>
+                        <Style TargetType="ScrollBar">
+                            <Style.Triggers>
+                                <Trigger Property="Orientation" Value="Vertical">
+                                    <Setter Property="Width" Value="10"/>
+                                    <Setter Property="Margin" Value="0,3,3,3"/>
+                                    <Setter Property="Template" Value="{StaticResource ProcessScroll}"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.Resources>
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow">
                             <Setter Property="Background" Value="{StaticResource Panel}"/>

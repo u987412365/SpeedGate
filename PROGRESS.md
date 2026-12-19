@@ -1,10 +1,11 @@
 # SpeedGate 진행 상황
 
-마지막 업데이트 2026-12-19 (KST) · Phase 5 · v0.5.7 게시 완료
+마지막 업데이트 2026-12-20 (KST) · Phase 5 · v0.5.8
 
 ## 완료 및 진행 중
 
-- v0.5.7 유지. Actions 자동 서명과 게시 전 검증을 구현했다. Linux에서 공개된 v0.5.7 서명 및 변조 거부 확인 PASS. 실제 Secret 검증과 차기 Windows 업데이트는 NOT TESTED.
+- v0.5.8 프로세스 표에 폭 10 DIP의 세로 스크롤바와 6 DIP 손잡이를 적용했다. 도구 영역 아래 간격은 9 DIP다. Windows 배율별 육안 검사와 실제 자동 업데이트는 NOT TESTED.
+- v0.5.7 기반 서명 작업. Actions 자동 서명과 게시 전 검증을 구현했다. Linux에서 공개된 v0.5.7 서명 및 변조 거부 확인 PASS. Actions Secret 서명 검증 PASS. 차기 Windows 업데이트는 NOT TESTED.
 - [v0.5.7](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.7) 커밋 `92d7bee`, SpeedGate.exe SHA-256 `58c3de1d450a53fd75a738fd72d706ee7c63b6f114139ca158b46c0ba9098160`. Windows CI 76건 PASS, 드라이버 2건 제외. 첫 EXE 시험 종료 시간 초과(원인 미확인), 동일 커밋 재검증에서 툴팁·커서·실행·종료·ETW 정리 PASS. 게시 전후 서명 검증 PASS. 실제 마우스 강조색 육안 확인은 미실시.
 - 창 제어 버튼에 회색·빨간색 배경 강조와 상태별 툴팁을 적용했다.
 - [v0.5.6](https://github.com/u987412365/SpeedGate/releases/tag/v0.5.6) 커밋 `d9a4be1`, SpeedGate.exe SHA-256 `529794fc5c2c71193801ca39a935978f6760bf568fbba2b7d6f0fcf6ea0adcc6`. Windows CI 76건 PASS, 드라이버 2건 제외. 420 × 340에서 제목·안내문 분리, 모의 진행률 42%, 업데이트 실패 복구, EXE 실행·종료 및 서명 검증 PASS. 차기 버전 실제 다운로드 전환은 NOT TESTED.

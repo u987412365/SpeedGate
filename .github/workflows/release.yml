@@ -2,6 +2,9 @@ name: Publish SpeedGate
 on:
   workflow_dispatch:
     inputs:
+      subtitle:
+        description: Optional release subtitle
+        type: string
       tag:
         description: New release tag matching Directory.Build.props (vX.Y.Z)
         required: true
@@ -78,6 +81,7 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
           HASH: ${{ needs.build.outputs.sha256 }}
+          SUBTITLE: ${{ inputs.subtitle }}
           STAMP: ${{ needs.sign.outputs.stamp }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -86,11 +90,13 @@ jobs:
           echo "$HASH  $file" | sha256sum -c -
           verified=$(bash tools/sign-update.sh "${TAG#v}" "$HASH" --verify "${STAMP##*|}")
           [[ $verified == "$STAMP" ]]
-          printf 'SpeedGate %s\n\n### 업데이트 검증\n```\n%s\n```\n' "$TAG" "$STAMP" > notes.md
+          [[ $SUBTITLE != *$'\n'* && $SUBTITLE != *$'\r'* ]]
+          title="SpeedGate $TAG${SUBTITLE:+ — $SUBTITLE}"
+          printf '%s\n\n### 업데이트 검증\n```\n%s\n```\n' "$title" "$STAMP" > notes.md
           repo="repos/$GITHUB_REPOSITORY"
           [[ $(gh api "$repo/commits/main" --jq .sha) == "$GITHUB_SHA" ]]
           id=$(gh api "$repo/releases" -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
-            -f name="SpeedGate $TAG" -F body=@notes.md -F draft=true --jq .id)
+            -f name="$title" -F body=@notes.md -F draft=true --jq .id)
           [[ $id =~ ^[0-9]+$ ]]
           gh api "https://uploads.github.com/$repo/releases/$id/assets?name=SpeedGate.exe" \
             -H 'Content-Type: application/octet-stream' --input "$file" --silent
