@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.5.7</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+</Project>

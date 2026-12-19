@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SpeedGate.App/SpeedGate.App.csproj" />
+    <Project Path="src/SpeedGate.Contracts/SpeedGate.Contracts.csproj" />
+    <Project Path="src/SpeedGate.Core/SpeedGate.Core.csproj" />
+    <Project Path="src/SpeedGate.Desktop/SpeedGate.Desktop.csproj" />
+    <Project Path="src/SpeedGate.Network/SpeedGate.Network.csproj" />
+    <Project Path="src/SpeedGate.Service/SpeedGate.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SpeedGate.Core.Tests/SpeedGate.Core.Tests.csproj" />
+    <Project Path="tests/SpeedGate.Network.Tests/SpeedGate.Network.Tests.csproj" />
+  </Folder>
+</Solution>

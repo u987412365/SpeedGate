@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SpeedGate.Core/SpeedGate.Core.csproj" />
+    <ProjectReference Include="../SpeedGate.Contracts/SpeedGate.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="../../assets/SpeedGate.png" Link="Resources/SpeedGate.png" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+</Project>

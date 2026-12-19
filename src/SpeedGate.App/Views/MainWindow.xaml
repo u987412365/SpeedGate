@@ -1,0 +1,375 @@
+<Window x:Class="SpeedGate.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:SpeedGate.App.Views"
+        Title="SpeedGate" Width="1100" Height="700" MinWidth="900" MinHeight="550"
+        WindowStartupLocation="CenterScreen" Style="{StaticResource Shell}" Language="ko-KR">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Panel}"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <ControlTemplate x:Key="Axis" TargetType="ContentControl">
+            <Grid TextElement.Foreground="#8A9BB1" TextElement.FontSize="11">
+                <TextBlock Text="60초 전"/>
+                <TextBlock HorizontalAlignment="Center" Text="30초 전"/>
+                <TextBlock HorizontalAlignment="Right" Text="현재"/>
+            </Grid>
+        </ControlTemplate>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Foreground" Value="#ADBDD3"/>
+            <Setter Property="Background" Value="#192333"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style TargetType="DataGridCell">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <ContentPresenter VerticalAlignment="Center" Margin="12,0"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TextBlock" x:Key="Number">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+        <Style x:Key="CaptionButton" TargetType="Button" BasedOn="{StaticResource Flat}">
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#38414D"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="CloseButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#E81123"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MaximizeButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+            <Setter Property="ToolTip" Value="최대화"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                    <Setter Property="ToolTip" Value="이전 크기로 복원"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="50"/>
+            <RowDefinition Height="55"/>
+            <RowDefinition Height="2*" MinHeight="192" MaxHeight="226"/>
+            <RowDefinition Height="57"/>
+            <RowDefinition Height="3*"/>
+            <RowDefinition Height="56"/>
+        </Grid.RowDefinitions>
+        <Border Background="#101722" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+            <DockPanel Margin="24,0,6,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button x:Name="MinButton" AutomationProperties.Name="최소화" ToolTip="최소화" Style="{StaticResource CaptionButton}" Click="Minimize">
+                        <Path Width="11" Height="11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1" Data="M0,5 H10" Margin="1" RenderTransformOrigin="0.5,0.5">
+                            <Path.RenderTransform><TranslateTransform X="0.5" Y="0.5"/></Path.RenderTransform>
+                        </Path>
+                    </Button>
+                    <Button x:Name="MaxButton" AutomationProperties.Name="최대화 또는 복원" Style="{StaticResource MaximizeButton}" Click="Maximize">
+                        <Path Width="11" Height="11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1" Data="M0,0 H10 V10 H0 Z" Margin="1" RenderTransformOrigin="0.5,0.5">
+                            <Path.RenderTransform><TranslateTransform X="0.5" Y="0.5"/></Path.RenderTransform>
+                        </Path>
+                    </Button>
+                    <Button x:Name="ExitButton" AutomationProperties.Name="닫기" ToolTip="닫기" Style="{StaticResource CloseButton}" Click="ExitWindow">
+                        <Path Width="11" Height="11" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1" Data="M0,0 L10,10 M10,0 L0,10" Margin="1" RenderTransformOrigin="0.5,0.5">
+                            <Path.RenderTransform><TranslateTransform X="0.5" Y="0.5"/></Path.RenderTransform>
+                        </Path>
+                    </Button>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,24,0">
+                    <Ellipse Width="7" Height="7" Fill="{StaticResource Mint}" Margin="0,0,8,0"/>
+                    <TextBlock Text="{Binding Status}" VerticalAlignment="Center"/>
+                    <Border Width="1" Height="16" Background="#344052" Margin="18,0"/>
+                    <TextBlock Text="{Binding Privilege}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Image x:Name="Brand" Source="/SpeedGate.App;component/Resources/SpeedGate.png" Width="32" Height="32"
+                           AutomationProperties.AutomationId="BrandIcon" AutomationProperties.Name="SpeedGate 아이콘" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock VerticalAlignment="Center" Margin="9,0,0,0">
+                        <Run Text="SpeedGate&#x2009;" FontWeight="Bold" FontSize="21"/>
+                        <Run Text="{Binding VersionLabel, Mode=OneWay}" FontSize="12" Foreground="{StaticResource Muted}" BaselineAlignment="Baseline"/>
+                    </TextBlock>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <DockPanel Grid.Row="1" Margin="26,0" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <TextBlock Text="측정 어댑터" Style="{StaticResource Caption}" Margin="0,0,10,0"/>
+                <ComboBox ItemsSource="{Binding AdapterOptions}" DisplayMemberPath="Label" SelectedItem="{Binding SelectedAdapter}"
+                          AutomationProperties.Name="측정 어댑터" Width="196" ToolTip="{Binding CurrentAdapter}"/>
+                <ComboBox ItemsSource="{Binding Units}" SelectedItem="{Binding Unit}" Width="92" Margin="10,0,0,0" AutomationProperties.Name="표시 단위"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="실시간 트래픽" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock Text="최근 60초" Margin="12,0" Style="{StaticResource Caption}"/>
+                <TextBlock Text="{Binding CurrentAdapter}" MaxWidth="144" Style="{StaticResource Caption}"/>
+            </StackPanel>
+        </DockPanel>
+        <UniformGrid Grid.Row="2" Columns="2" Margin="26,0">
+                <Border Style="{StaticResource Card}" Margin="0,0,8,0">
+                    <DockPanel Margin="19,12">
+                        <DockPanel DockPanel.Dock="Top">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding PeakDown}" Style="{StaticResource Caption}"/>
+                            <Border DockPanel.Dock="Left" Background="#143537" CornerRadius="7" Width="26" Height="26">
+                                <TextBlock Text="↓" Foreground="{StaticResource Mint}" FontSize="17" HorizontalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Margin="8,0" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Text="다운로드"/>
+                        </DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                            <TextBlock Text="{Binding Download}" FontSize="34" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding Unit}" Margin="8,12,0,0" FontSize="15" Style="{StaticResource Caption}"/>
+                        </StackPanel>
+                        <ContentControl DockPanel.Dock="Bottom" Template="{StaticResource Axis}"/>
+                        <local:TrafficGraph x:Name="DownloadGraph" Upload="False" Samples="{Binding HistoryPoints}" Margin="0,2"/>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="8,0,0,0">
+                    <DockPanel Margin="19,12">
+                        <DockPanel DockPanel.Dock="Top">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding PeakUp}" Style="{StaticResource Caption}"/>
+                            <Border DockPanel.Dock="Left" Background="#282943" CornerRadius="7" Width="26" Height="26">
+                                <TextBlock Text="↑" Foreground="{StaticResource Purple}" FontSize="17" HorizontalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Margin="8,0" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Text="업로드"/>
+                        </DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                            <TextBlock Text="{Binding Upload}" FontSize="34" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding Unit}" Margin="8,12,0,0" FontSize="15" Style="{StaticResource Caption}"/>
+                        </StackPanel>
+                        <ContentControl DockPanel.Dock="Bottom" Template="{StaticResource Axis}"/>
+                        <local:TrafficGraph x:Name="UploadGraph" Upload="True" Samples="{Binding HistoryPoints}" Margin="0,2"/>
+                    </DockPanel>
+                </Border>
+        </UniformGrid>
+        <DockPanel Grid.Row="3" Margin="26,0" VerticalAlignment="Center">
+            <Grid DockPanel.Dock="Right" Width="210">
+                <TextBox x:Name="Search" AutomationProperties.AutomationId="Search" AutomationProperties.Name="프로세스명 또는 PID" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock IsHitTestVisible="False" Text="⌕   프로세스명 또는 PID" Margin="12,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers><DataTrigger Binding="{Binding Search}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="프로세스" FontSize="18" FontWeight="SemiBold" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                <Button ToolTip="0.01 Mbps 이상 관측하거나 제한한 PID를 종료까지 유지합니다. 검색하면 저속 PID도 찾을 수 있습니다." Content="주요 앱" Command="{Binding ShowCommand}" CommandParameter="main" AutomationProperties.AutomationId="main">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Filter}" Value="main">
+                                    <Setter Property="Background" Value="#163432"/>
+                                    <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Content="{Binding AllText}" Command="{Binding ShowCommand}" CommandParameter="all" AutomationProperties.AutomationId="all">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Filter}" Value="all">
+                                    <Setter Property="Background" Value="#163432"/>
+                                    <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Content="{Binding LiveText}" Command="{Binding ShowCommand}" CommandParameter="live" AutomationProperties.AutomationId="live">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Filter}" Value="live">
+                                    <Setter Property="Background" Value="#163432"/>
+                                    <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Content="{Binding LimitedText}" Command="{Binding ShowCommand}" CommandParameter="limited" AutomationProperties.AutomationId="limited">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource Flat}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Filter}" Value="limited">
+                                    <Setter Property="Background" Value="#163432"/>
+                                    <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
+        </DockPanel>
+        <Border Grid.Row="4" Style="{StaticResource Card}" Margin="26,0" Padding="1,5">
+            <Grid>
+                <DataGrid x:Name="Table" ItemsSource="{Binding Rows}" IsReadOnly="True" AutoGenerateColumns="False"
+                          CanUserSortColumns="False" HeadersVisibility="Column" CanUserReorderColumns="False"
+                          CanUserAddRows="False" CanUserResizeRows="False" RowHeight="54" GridLinesVisibility="None" BorderThickness="0"
+                          Background="Transparent" Foreground="{StaticResource Ink}" ColumnHeaderHeight="35">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="Background" Value="{StaticResource Panel}"/>
+                            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+                            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                            <Style.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#1B293B"/></Trigger>
+                                <DataTrigger Binding="{Binding Active}" Value="True">
+                                    <Setter Property="Background" Value="#11282D"/>
+                                    <Setter Property="BorderThickness" Value="3,0,0,0"/>
+                                    <Setter Property="BorderBrush" Value="{StaticResource Mint}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="프로세스 이름" Width="2*" MinWidth="202">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <Grid Width="26">
+                                            <Button x:Name="GroupToggle" Style="{StaticResource Flat}" Width="24" Height="28" Padding="3"
+                                                    ToolTip="{Binding ToggleLabel}" AutomationProperties.Name="{Binding ToggleLabel}"
+                                                    Visibility="{Binding IsGroup, Converter={StaticResource VisibleIf}}"
+                                                    Command="{Binding DataContext.ToggleGroupCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}">
+                                                <Path Stroke="{StaticResource Mint}" StrokeThickness="1.8" StrokeLineJoin="Round">
+                                                    <Path.Style>
+                                                        <Style TargetType="Path">
+                                                            <Setter Property="Data" Value="M 1,1 L 6,6 L 1,11"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Expanded}" Value="True">
+                                                                    <Setter Property="Data" Value="M 1,1 L 6,6 L 11,1"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Path.Style>
+                                                </Path>
+                                            </Button>
+                                        </Grid>
+                                        <Grid Width="29" Height="29" Margin="0,0,10,0">
+                                            <TextBlock Text="▣" FontSize="22" HorizontalAlignment="Center" Foreground="#8297B5">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers><DataTrigger Binding="{Binding Details.Icon}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <Image Source="{Binding Details.Icon}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        </Grid>
+                                        <StackPanel ToolTip="{Binding Details.Title}">
+                                            <TextBlock Text="{Binding Details.Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding File}" Style="{StaticResource Caption}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="PID" Width="76" Binding="{Binding PidLabel}" ElementStyle="{StaticResource Caption}"/>
+                        <DataGridTextColumn Width="*" MinWidth="123" Binding="{Binding Down}" ElementStyle="{StaticResource Number}">
+                            <DataGridTextColumn.Header>
+                                <Button Style="{StaticResource Flat}" Padding="0" Content="{Binding DataContext.DownHeader, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.SortCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="down"/>
+                            </DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Width="*" MinWidth="116" Binding="{Binding Up}" ElementStyle="{StaticResource Number}">
+                            <DataGridTextColumn.Header>
+                                <Button Style="{StaticResource Flat}" Padding="0" Content="{Binding DataContext.UpHeader, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.SortCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="up"/>
+                            </DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                        <DataGridTemplateColumn Header="제한 속도" Width="1.35*" MinWidth="152">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel ToolTip="{Binding Hint}">
+                                        <TextBlock Text="{Binding Limit}" TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                                    <Style.Triggers><DataTrigger Binding="{Binding Active}" Value="True"><Setter Property="Foreground" Value="{StaticResource Mint}"/></DataTrigger></Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Rule.Status}" Style="{StaticResource Caption}" ToolTip="{Binding Rule.Status}" Visibility="{Binding Active, Converter={StaticResource VisibleIf}}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="관리" Width="112">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Action}" Command="{Binding DataContext.ConfigureCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}" IsEnabled="{Binding CanEdit}" ToolTip="{Binding Hint}" ToolTipService.ShowOnDisabled="True"
+                                            AutomationProperties.AutomationId="{Binding Pid, StringFormat='Limit{0}'}">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                <Setter Property="Padding" Value="5,6"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Active}" Value="True">
+                                                        <Setter Property="Background" Value="#163936"/>
+                                                        <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+                                                        <Setter Property="BorderBrush" Value="#28615A"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="표시할 프로세스가 없습니다." IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers><DataTrigger Binding="{Binding Rows.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </Border>
+        <Grid Grid.Row="5" Margin="26,6">
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" Text="상단은 선택 어댑터 · 표는 전체 어댑터 TCP·UDP"/>
+                <TextBlock Text="{Binding Summary}" Style="{StaticResource Caption}"/>
+            </DockPanel>
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding LimitStatus}" ToolTip="{Binding LimitStatus}" Style="{StaticResource Caption}" Foreground="{StaticResource Mint}"/>
+                <TextBlock Grid.Column="1" Text="{Binding Message}" ToolTip="{Binding Message}" TextAlignment="Right"
+                           Style="{StaticResource Caption}" Foreground="#FFD28A"/>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
