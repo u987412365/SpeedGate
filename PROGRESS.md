@@ -4,6 +4,7 @@
 
 ## 완료 및 진행 중
 
+- [v1.1.1](https://github.com/u987412365/SpeedGate/releases/tag/v1.1.1) 게시 완료. 커밋 `d8f7065`, Linux 크로스 빌드와 Windows 단일 EXE 빌드 성공. 게시된 업데이트 서명 및 SHA-256 `60f77548829134bed91d6addc2c4be98f83c0c6386dd870e39d5d9fbab89636c` 확인. 배포 후 기존 테스트 설정을 복원했다.
 - v1.1.1 즐겨찾기에 미실행·통신 대기 상태를 표시하고 우클릭 메뉴와 선택한 프로세스의 글자색을 개선했다. 사용자 요청으로 자동 테스트 및 Windows 실행 확인은 NOT TESTED.
 
 - [v1.1.0](https://github.com/u987412365/SpeedGate/releases/tag/v1.1.0) 게시 완료. 커밋 `f7ef327`, Linux 크로스 빌드와 Windows 단일 EXE 빌드 성공. 게시된 업데이트 서명 및 SHA-256 `dc0eea8a285151ffa2b8a1bea6ce1857a5c2160b88285c28023a96fb1d946d04` 확인. 이번 릴리즈에만 적용한 테스트 생략 설정을 원복했다.
